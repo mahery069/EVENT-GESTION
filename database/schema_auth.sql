@@ -36,3 +36,27 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_participants_user ON participants(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_date ON audit_logs(date_creation);
+
+
+
+
+-- echecs de connexion limitation des tentatives
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE,
+    ip_address TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Jetons de reinitialisation du mot de passe 
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_attempts_email ON login_attempts(email, date_creation);
+CREATE INDEX IF NOT EXISTS idx_attempts_ip ON login_attempts(ip_address, date_creation);
+CREATE INDEX IF NOT EXISTS idx_resets_user ON password_resets(user_id);
