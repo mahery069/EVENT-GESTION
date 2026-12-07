@@ -55,6 +55,18 @@ require('routes.php');
 // At this point, your app should have all the instructions it needs and it'll
 // "start" processing everything. This is where the magic happens.
 $app->start();
+
+
+
+/* ---------- Réglages et utilitaires ---------- */
+// URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
+Flight::set('app.url', 'http://localhost:8000');
+
+// Échappe une valeur avant de l'afficher dans une vue
+function e($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
 /*
  .----..---.  .--.  .----.  .---.     .---. .-. .-.  .--.  .---.    .----. .-. .-..----. .----..-.  .-.
 { {__ {_   _}/ {} \ | {}  }{_   _}   {_   _}| {_} | / {} \{_   _}   | {}  }| { } || {}  }| {}  }\ \/ / 
