@@ -1,48 +1,47 @@
 <div>
     <h1>Tableau de bord</h1>
     
-    <form method="GET" action="/dashboard">
-        <label>
-            Du :
+    <form class="dashboard-filter" method="GET" action="/dashboard">
+        <label>Du
             <input type="date" name="date_from" value="<?= htmlspecialchars($date_from ?? '', ENT_QUOTES, 'UTF-8') ?>">
         </label>
-        <label>
-            Au :
+        <label>Au
             <input type="date" name="date_to" value="<?= htmlspecialchars($date_to ?? '', ENT_QUOTES, 'UTF-8') ?>">
         </label>
         <button type="submit">Filtrer</button>
     </form>
     
-    <div>
-        <div>
-            <h2>Événements à venir</h2>
-            <p><?= htmlspecialchars($upcoming_events, ENT_QUOTES, 'UTF-8') ?></p>
-        </div>
+    <div class="dashboard-grid">
+        <article class="dashboard-card">
+            <h2>Evenements a venir</h2>
+            <p><?= (int) $upcoming_events ?></p>
+        </article>
         
-        <div>
+        <article class="dashboard-card">
             <h2>Inscriptions</h2>
-            <p><?= htmlspecialchars($registrations, ENT_QUOTES, 'UTF-8') ?></p>
-        </div>
+            <p><?= (int) $registrations ?></p>
+        </article>
         
-        <div>
+        <article class="dashboard-card">
             <h2>Taux de remplissage</h2>
             <p><?= number_format($fill_rate, 1, ',', ' ') ?>%</p>
-        </div>
+        </article>
         
-        <div>
-            <h2>Montants encaissés</h2>
+        <article class="dashboard-card">
+            <h2>Montants encaisses</h2>
             <p><?= number_format($paid_payments, 0, ',', ' ') ?> Ar</p>
-        </div>
+        </article>
         
-        <div>
+        <article class="dashboard-card">
             <h2>Montants en attente</h2>
             <p><?= number_format($pending_payments, 0, ',', ' ') ?> Ar</p>
-        </div>
+        </article>
     </div>
     
-    <div>
+    <section class="panel chart-panel" aria-labelledby="registration-chart-title">
+        <h2 id="registration-chart-title">Evolution des inscriptions</h2>
         <canvas id="registrationsChart"></canvas>
-    </div>
+    </section>
 </div>
 
 <!-- Chart.js - Bibliothèque de graphiques JavaScript -->
@@ -52,8 +51,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const canvas = document.getElementById('registrationsChart');
-    const dateFrom = '<?= htmlspecialchars($date_from ?? '', ENT_QUOTES, 'UTF-8') ?>';
-    const dateTo = '<?= htmlspecialchars($date_to ?? '', ENT_QUOTES, 'UTF-8') ?>';
+    const dateFrom = <?= json_encode((string) ($date_from ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    const dateTo = <?= json_encode((string) ($date_to ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     
     let url = '/dashboard/chart-data?type=period&period=month';
     if (dateFrom) url += '&date_from=' + encodeURIComponent(dateFrom);
@@ -72,8 +71,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     datasets: [{
                         label: 'Inscriptions',
                         data: values,
-                        borderColor: 'rgb(75, 192, 192)',
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: '#C2185B',
+                        backgroundColor: 'rgba(194, 24, 91, 0.14)',
                         tension: 0.1
                     }]
                 },

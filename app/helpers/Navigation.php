@@ -10,7 +10,7 @@ class Navigation
      */
     private static function links(?string $role): array
     {
-        $links = [['Accueil', '/'], ['Événements', '/events']];
+        $links = [['Accueil', '/'], ['Evenements', '/events']];
 
         switch ($role) {
             case 'participant':
@@ -18,7 +18,7 @@ class Navigation
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'organisateur':
-                $links[] = ['Créer un événement', '/events/create'];
+                $links[] = ['Creer un evenement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Mon profil', '/profile'];
@@ -29,10 +29,10 @@ class Navigation
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'administrateur':
-                $links[] = ['Créer un événement', '/events/create'];
+                $links[] = ['Creer un evenement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
                 $links[] = ['Tableau de bord', '/dashboard'];
-                $links[] = ['Catégories', '/admin/categories'];
+                $links[] = ['Categories', '/admin/categories'];
                 $links[] = ['Comptes', '/admin/users'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
@@ -56,7 +56,7 @@ class Navigation
                 . '<li><form method="post" action="/logout">' . Csrf::field()
                 . '<button type="submit">Se deconnecter</button></form></li>';
         } else {
-            $html .= '<li><a href="/login">Connexion</a></li><li><a href="/register">Inscription</a></li>';
+            $html .= '<li><a href="/login">Se connecter</a></li><li><a href="/register">S inscrire</a></li>';
         }
 
         return $html . '</ul></nav>';

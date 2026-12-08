@@ -22,6 +22,14 @@ class Csrf
             && hash_equals($_SESSION['csrf_token'], $sent);
     }
 
+    /** Compatibilite avec les appels qui passent explicitement le token. */
+    public static function verifyToken(string $token): bool
+    {
+        return $token !== ''
+            && !empty($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
     /** Champ cache  placer dans chaque formulaire POST. */
     public static function field(): string
     {

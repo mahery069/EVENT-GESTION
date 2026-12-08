@@ -1,24 +1,26 @@
+<section class="auth-card">
 <h1>Connexion</h1>
 
 <?php if (!empty($info)): ?>
-    <p role="status"><?= e($info) ?></p>
+    <p class="flash-success" role="status"><?= e($info) ?></p>
 <?php endif; ?>
 <?php if (!empty($error)): ?>
-    <p role="alert"><?= e($error) ?></p>
+    <p class="flash-error" role="alert"><?= e($error) ?></p>
 <?php endif; ?>
 
 <form method="post" action="/login">
     <?= \app\helpers\Csrf::field() ?>
 
-    <p>
-        <label for="email">E-mail</label><br>
+    <p class="field">
+        <label for="email">E-mail</label>
         <input type="email" id="email" name="email" value="<?= e($old['email'] ?? '') ?>" required autofocus>
     </p>
-    <p>
-        <label for="mot_de_passe">Mot de passe</label><br>
+    <p class="field">
+        <label for="mot_de_passe">Mot de passe</label>
         <input type="password" id="mot_de_passe" name="mot_de_passe" required>
     </p>
-    <p><button type="submit">Se connecter</button></p>
+    <p><button class="button-login auth-submit" type="submit">Se connecter</button></p>
 </form>
 
-<p><a href="/forgot-password">Mot de passe oublié ?</a> · <a href="/register">Créer un compte</a></p>
+<p class="auth-links"><a href="/forgot-password">Mot de passe oublie ?</a> · <a href="/register">Creer un compte</a></p>
+</section>

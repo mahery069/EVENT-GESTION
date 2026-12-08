@@ -1,31 +1,34 @@
-<h1>Gérer les catégories</h1>
+<h1>Gerer les categories</h1>
 
 <?php if (!empty($message)): ?>
-    <p role="status"><?= e($message) ?></p>
+    <p class="flash-success" role="status"><?= e($message) ?></p>
 <?php endif; ?>
 <?php if (!empty($error)): ?>
-    <p role="alert"><?= e($error) ?></p>
+    <p class="flash-error" role="alert"><?= e($error) ?></p>
 <?php endif; ?>
 
-<section aria-labelledby="create-category-heading">
-    <h2 id="create-category-heading">Créer une catégorie</h2>
+<section class="card" aria-labelledby="create-category-heading">
+    <h2 id="create-category-heading">Creer une categorie</h2>
     <form method="post" action="/admin/categories">
         <?= \app\helpers\Csrf::field() ?>
-        <label for="nouvelle-categorie">Nom</label>
-        <input type="text" id="nouvelle-categorie" name="nom" maxlength="100" required>
-        <button type="submit">Créer</button>
+        <div class="field">
+            <label for="nouvelle-categorie">Nom</label>
+            <input type="text" id="nouvelle-categorie" name="nom" maxlength="100" required>
+        </div>
+        <button type="submit">Creer</button>
     </form>
 </section>
 
-<h2>Catégories existantes</h2>
+<h2>Categories existantes</h2>
 <?php if (!$categories): ?>
-    <p>Aucune catégorie n'a encore été créée.</p>
+    <div class="empty-state" role="status"><strong>Aucune categorie</strong></div>
 <?php else: ?>
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
                 <th>Nom</th>
-                <th>Événements liés</th>
+                <th>Evenements lies</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -36,7 +39,7 @@
                         <form method="post" action="/admin/categories/<?= (int) $category['id'] ?>">
                             <?= \app\helpers\Csrf::field() ?>
                             <label>
-                                <span class="visually-hidden">Nom de catégorie</span>
+                                <span class="visually-hidden">Nom de categorie</span>
                                 <input type="text" name="nom" maxlength="100" value="<?= e($category['nom']) ?>" required>
                             </label>
                             <button type="submit">Modifier</button>
@@ -50,11 +53,12 @@
                                 <button type="submit">Supprimer</button>
                             </form>
                         <?php else: ?>
-                            <span>Suppression impossible : catégorie utilisée</span>
+                            <span>Suppression impossible : categorie utilisee</span>
                         <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 <?php endif; ?>

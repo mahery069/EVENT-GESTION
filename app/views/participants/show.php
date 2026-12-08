@@ -1,32 +1,33 @@
 <h1>Fiche participant</h1>
 
 <?php if (isset($_GET['cree'])): ?>
-    <p role="status">Le participant a été créé.</p>
+    <p class="flash-success" role="status">Le participant a ete cree.</p>
 <?php elseif (isset($_GET['modifie'])): ?>
-    <p role="status">Le participant a été modifié.</p>
+    <p class="flash-success" role="status">Le participant a ete modifie.</p>
 <?php endif; ?>
 
-<dl>
+<dl class="participant-details">
     <dt>Nom</dt><dd><?= e($participant['nom']) ?></dd>
     <dt>E-mail</dt><dd><?= e($participant['email']) ?></dd>
-    <dt>Téléphone</dt><dd><?= e($participant['telephone'] ?? '—') ?></dd>
+    <dt>Telephone</dt><dd><?= e($participant['telephone'] ?? '-') ?></dd>
     <dt>Compte utilisateur</dt><dd><?= $participant['user_id'] === null ? 'Non' : 'Oui' ?></dd>
     <dt>Participant depuis</dt><dd><?= e($participant['date_creation']) ?></dd>
 </dl>
 
-<p>
-    <a href="/participants/<?= (int) $participant['id'] ?>/edit">Modifier</a>
-    <a href="/participants/<?= (int) $participant['id'] ?>/delete">Supprimer</a>
-    <a href="/participants">Retour à la liste</a>
+<p class="inline-actions">
+    <a class="button" href="/participants/<?= (int) $participant['id'] ?>/edit">Modifier</a>
+    <a class="button button-danger" href="/participants/<?= (int) $participant['id'] ?>/delete">Supprimer</a>
+    <a class="button button-secondary" href="/participants">Retour a la liste</a>
 </p>
 
 <h2>Inscriptions</h2>
 <?php if (!$participant['inscriptions']): ?>
-    <p>Ce participant n'a aucune inscription.</p>
+    <div class="empty-state" role="status"><strong>Ce participant n a aucune inscription.</strong></div>
 <?php else: ?>
+    <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Événement</th><th>Date</th><th>Statut</th><th>Total</th><th>Inscrit le</th></tr>
+            <tr><th>Evenement</th><th>Date</th><th>Statut</th><th>Total</th><th>Inscrit le</th></tr>
         </thead>
         <tbody>
             <?php foreach ($participant['inscriptions'] as $inscription): ?>
@@ -40,4 +41,5 @@
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 <?php endif; ?>

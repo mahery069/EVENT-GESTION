@@ -1,20 +1,21 @@
-<h1>Gérer les comptes</h1>
+<h1>Gerer les comptes</h1>
 
 <?php if (!empty($message)): ?>
-    <p role="status"><?= e($message) ?></p>
+    <p class="flash-success" role="status"><?= e($message) ?></p>
 <?php endif; ?>
 <?php if (!empty($error)): ?>
-    <p role="alert"><?= e($error) ?></p>
+    <p class="flash-error" role="alert"><?= e($error) ?></p>
 <?php endif; ?>
 
+<div class="table-wrap">
 <table>
     <thead>
         <tr>
             <th>Nom</th>
             <th>E-mail</th>
-            <th>Rôle</th>
+            <th>Role</th>
             <th>Statut</th>
-            <th>Créé le</th>
+            <th>Cree le</th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -30,7 +31,7 @@
                         <form method="post" action="/admin/users/<?= (int) $user['id'] ?>/role">
                             <?= \app\helpers\Csrf::field() ?>
                             <label>
-                                <span class="visually-hidden">Rôle de <?= e($user['nom']) ?></span>
+                                <span class="visually-hidden">Role de <?= e($user['nom']) ?></span>
                                 <select name="role">
                                     <?php foreach ($roles as $role): ?>
                                         <option value="<?= e($role) ?>" <?= $user['role'] === $role ? 'selected' : '' ?>>
@@ -39,11 +40,11 @@
                                     <?php endforeach; ?>
                                 </select>
                             </label>
-                            <button type="submit">Modifier le rôle</button>
+                            <button type="submit">Modifier le role</button>
                         </form>
                     <?php endif; ?>
                 </td>
-                <td><?= (int) $user['actif'] === 1 ? 'Actif' : 'Désactivé' ?></td>
+                <td><span class="status-badge<?= (int) $user['actif'] === 1 ? '' : ' status-badge--closed' ?>"><?= (int) $user['actif'] === 1 ? 'Actif' : 'Desactive' ?></span></td>
                 <td><?= e($user['date_creation']) ?></td>
                 <td>
                     <?php if ((int) $user['id'] === $currentUserId): ?>
@@ -51,7 +52,7 @@
                     <?php elseif ((int) $user['actif'] === 1): ?>
                         <form method="post" action="/admin/users/<?= (int) $user['id'] ?>/disable">
                             <?= \app\helpers\Csrf::field() ?>
-                            <button type="submit">Désactiver</button>
+                            <button type="submit">Desactiver</button>
                         </form>
                     <?php else: ?>
                         <span>Compte indisponible</span>
@@ -61,3 +62,4 @@
         <?php endforeach; ?>
     </tbody>
 </table>
+</div>

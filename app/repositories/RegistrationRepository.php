@@ -50,7 +50,7 @@ class RegistrationRepository
             $params[':statut'] = $filters['statut'];
         }
         
-        $sql .= " ORDER BY r.date_inscription DESC LIMIT :limit OFFSET :offset";
+        $sql .= " ORDER BY r.date_creation DESC LIMIT :limit OFFSET :offset";
         
         $stmt = $this->db->prepare($sql);
         

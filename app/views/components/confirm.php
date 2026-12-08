@@ -11,15 +11,15 @@
  */
 ?>
 
-<div class="confirm-dialog">
-    <h2>Confirmation de suppression</h2>
+<div class="confirm-dialog" role="group" aria-labelledby="confirm-delete-title">
+    <h2 id="confirm-delete-title">Confirmation de suppression</h2>
     <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
     
     <form method="POST" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="confirmed" value="1">
         
-        <button type="submit">Confirmer la suppression</button>
-        <a href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>">Annuler</a>
+        <button class="button-danger" type="submit">Confirmer la suppression</button>
+        <a class="button button-secondary" href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>">Annuler</a>
     </form>
 </div>

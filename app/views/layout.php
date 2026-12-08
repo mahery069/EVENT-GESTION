@@ -11,23 +11,24 @@ $crumbs = $breadcrumb ?? (isset($title) && $title !== 'Accueil' ? [['label' => $
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ?? 'EventManager') ?></title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <header>
-        <strong><a href="/">EventManager</a></strong>
-        <?= Navigation::renderMenu() ?>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="/" aria-label="EventManager - accueil">Event<span>Manager</span></a>
+            <form class="header-search" method="get" action="/events" role="search">
+                <label class="visually-hidden" for="header-event-search">Rechercher un evenement ou un lieu</label>
+                <input type="search" id="header-event-search" name="search" placeholder="Rechercher un evenement, un lieu...">
+                <button type="submit" aria-label="Rechercher">⌕</button>
+            </form>
+            <?= Navigation::renderMenu() ?>
+        </div>
     </header>
 
-    <?= Navigation::renderBreadcrumb($crumbs) ?>
+    <div class="breadcrumbs"><?= Navigation::renderBreadcrumb($crumbs) ?></div>
 
-    <?php
-
-    if (function_exists('renderFlash')) {
-        renderFlash();
-    } elseif (class_exists(\app\helpers\Flash::class) && method_exists(\app\helpers\Flash::class, 'renderFlash')) {
-        echo \app\helpers\Flash::renderFlash();
-    }
-    ?>
+    <div class="flash-container"><?php \app\helpers\Flash::renderAll(); ?></div>
 
     <main>
         <?= $content ?>
