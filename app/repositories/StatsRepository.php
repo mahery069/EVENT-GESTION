@@ -1,0 +1,236 @@
+<?php
+
+namespace app\repositories;
+
+use PDO;
+
+class StatsRepository
+{
+    private PDO $db;
+    
+    public function __construct(PDO $db)
+    {
+        $this->db = $db;
+    }
+    
+    /**
+     * Compter les événements à venir
+     */
+    public function countUpcomingEvents(?string $dateFrom = null, ?string $dateTo = null): int
+    {
+        $sql = "SELECT COUNT(*) as count FROM events WHERE statut = 'publie' AND deleted_at IS NULL AND date_debut >= date('now')";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND date_debut >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND date_debut <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return (int) $stmt->fetch(PDO::FETCH_ASSOC)['count'];
+    }
+    
+    /**
+     * Compter les inscriptions
+     */
+    public function countRegistrations(?string $dateFrom = null, ?string $dateTo = null): int
+    {
+        $sql = "SELECT COUNT(*) as count FROM registrations WHERE statut != 'annulee'";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND date_inscription >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND date_inscription <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return (int) $stmt->fetch(PDO::FETCH_ASSOC)['count'];
+    }
+    
+    /**
+     * Calculer le taux de remplissage moyen des événements
+     */
+    public function fillRate(?string $dateFrom = null, ?string $dateTo = null): float
+    {
+        $sql = "SELECT AVG(
+                    CASE 
+                        WHEN capacite > 0 THEN 
+                            (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id AND r.statut != 'annulee') * 100.0 / capacite 
+                        ELSE 0 
+                    END
+                ) as rate
+                FROM events e 
+                WHERE e.statut = 'publie' AND e.deleted_at IS NULL";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND e.date_debut >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND e.date_debut <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return (float) ($stmt->fetch(PDO::FETCH_ASSOC)['rate'] ?? 0);
+    }
+    
+    /**
+     * Somme des montants encaissés (payés)
+     */
+    public function sumPaidPayments(?string $dateFrom = null, ?string $dateTo = null): float
+    {
+        $sql = "SELECT COALESCE(SUM(p.montant), 0) as total 
+                FROM payments p 
+                INNER JOIN registrations r ON p.registration_id = r.id 
+                WHERE p.statut = 'valide'";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND p.date_paiement >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND p.date_paiement <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return (float) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+    }
+    
+    /**
+     * Somme des montants en attente de paiement
+     */
+    public function sumPendingPayments(?string $dateFrom = null, ?string $dateTo = null): float
+    {
+        $sql = "SELECT COALESCE(SUM(r.total) - COALESCE(SUM(p.montant), 0), 0) as pending 
+                FROM registrations r 
+                LEFT JOIN payments p ON r.id = p.registration_id AND p.statut = 'valide'
+                WHERE r.statut != 'annulee'";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND r.date_inscription >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND r.date_inscription <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return (float) max(0, $stmt->fetch(PDO::FETCH_ASSOC)['pending']);
+    }
+    
+    /**
+     * Inscriptions par période pour le graphique
+     */
+    public function registrationsByPeriod(string $period = 'month', ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $dateFormat = match($period) {
+            'day' => '%Y-%m-%d',
+            'week' => '%Y-W%W',
+            'month' => '%Y-%m',
+            'year' => '%Y',
+            default => '%Y-%m',
+        };
+        
+        $sql = "SELECT strftime(:date_format, date_inscription) as period, COUNT(*) as count 
+                FROM registrations 
+                WHERE statut != 'annulee'";
+        $params = [':date_format' => $dateFormat];
+        
+        if ($dateFrom) {
+            $sql .= " AND date_inscription >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND date_inscription <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $sql .= " GROUP BY period ORDER BY period";
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    /**
+     * Inscriptions par catégorie pour le graphique
+     */
+    public function registrationsByCategory(?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $sql = "SELECT c.nom as category, COUNT(r.id) as count 
+                FROM registrations r 
+                INNER JOIN events e ON r.event_id = e.id 
+                INNER JOIN categories c ON e.category_id = c.id 
+                WHERE r.statut != 'annulee'";
+        $params = [];
+        
+        if ($dateFrom) {
+            $sql .= " AND r.date_inscription >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        
+        if ($dateTo) {
+            $sql .= " AND r.date_inscription <= :date_to";
+            $params[':date_to'] = $dateTo;
+        }
+        
+        $sql .= " GROUP BY c.id, c.nom ORDER BY count DESC";
+        
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+}
