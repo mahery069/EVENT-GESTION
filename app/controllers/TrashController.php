@@ -1,0 +1,59 @@
+<?php
+
+namespace app\controllers;
+
+use flight\Engine;
+use app\services\EventService;
+
+class TrashController
+{
+    protected Engine $app;
+    private EventService $eventService;
+    
+    public function __construct(Engine $app)
+    {
+        $this->app = $app;
+        $this->eventService = new EventService($app->db());
+    }
+    
+    /**
+     * Lister les éléments supprimés (corbeille)
+     */
+    public function listTrashed()
+    {
+        $trashedEvents = $this->eventService->listTrashed();
+        
+        $this->app->render('trash/index', [
+            'title' => 'Corbeille',
+            'trashed_events' => $trashedEvents,
+        ]);
+    }
+    
+    /**
+     * Restaurer un élément supprimé
+     */
+    public function restore(int $id)
+    {
+        $result = $this->eventService->restore($id);
+        
+        if ($result) {
+            $this->app->redirect('/trash');
+        } else {
+            $this->app->halt(500, 'Erreur lors de la restauration');
+        }
+    }
+    
+    /**
+     * Supprimer définitivement un élément (purge)
+     */
+    public function purge(int $id)
+    {
+        $result = $this->eventService->forceDelete($id);
+        
+        if ($result['success']) {
+            $this->app->redirect('/trash');
+        } else {
+            $this->app->halt(400, $result['error']);
+        }
+    }
+}
