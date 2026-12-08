@@ -10,7 +10,7 @@ class Navigation
      */
     private static function links(?string $role): array
     {
-        $links = [['Accueil', '/'], ['evenements', '/events']];
+        $links = [['Accueil', '/'], ['Événements', '/events']];
 
         switch ($role) {
             case 'participant':
@@ -18,7 +18,7 @@ class Navigation
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'organisateur':
-                $links[] = ['Creer un evenement', '/events/create'];
+                $links[] = ['Créer un événement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Mon profil', '/profile'];
@@ -29,10 +29,10 @@ class Navigation
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'administrateur':
-                $links[] = ['Creer un evenement', '/events/create'];
+                $links[] = ['Créer un événement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
                 $links[] = ['Tableau de bord', '/dashboard'];
-                $links[] = ['Categories', '/admin/categories'];
+                $links[] = ['Catégories', '/admin/categories'];
                 $links[] = ['Comptes', '/admin/users'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
