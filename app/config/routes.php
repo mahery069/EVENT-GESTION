@@ -1,9 +1,12 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\AdminController;
+use app\controllers\CategoryController;
 use app\controllers\HomeController;
 use app\controllers\ProfileController;
 use app\middlewares\AuthMiddleware;
+use app\middlewares\RoleMiddleware;
 use flight\net\Router;
 
 // Routes des comptes (connexion, inscription, profil, administration)
@@ -29,3 +32,14 @@ Flight::group('/profile', function (Router $router) {
     $router->post('', [ProfileController::class, 'updateProfile']);
     $router->post('/password', [ProfileController::class, 'changePassword']);
 }, [AuthMiddleware::class]);
+
+Flight::group('/admin', function (Router $router) {
+    $router->get('/users', [AdminController::class, 'listUsers']);
+    $router->post('/users/@id:[0-9]+/role', [AdminController::class, 'updateUserRole']);
+    $router->post('/users/@id:[0-9]+/disable', [AdminController::class, 'disableUser']);
+
+    $router->get('/categories', [CategoryController::class, 'index']);
+    $router->post('/categories', [CategoryController::class, 'store']);
+    $router->post('/categories/@id:[0-9]+', [CategoryController::class, 'update']);
+    $router->post('/categories/@id:[0-9]+/delete', [CategoryController::class, 'destroy']);
+}, [new RoleMiddleware('administrateur')]);
