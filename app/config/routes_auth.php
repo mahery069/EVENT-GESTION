@@ -1,7 +1,11 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\HomeController;
+use app\middlewares\AuthMiddleware;
+use app\middlewares\RoleMiddleware;
 use app\helpers\PageRenderer;
+use flight\net\Router;
 
 // Routes des comptes (connexion, inscription, profil, administration)
 
@@ -83,6 +87,7 @@ if (class_exists(\app\controllers\ParticipantController::class)) {
         $router->get('/@id:[0-9]+',         [$c, 'show']);
         $router->get('/@id:[0-9]+/edit',    [$c, 'edit']);
         $router->post('/@id:[0-9]+',        [$c, 'update']);
+        $router->get('/@id:[0-9]+/delete',  [$c, 'confirmDelete']);
         $router->post('/@id:[0-9]+/delete', [$c, 'destroy']);
     }, [new RoleMiddleware('organisateur', 'responsable', 'administrateur')]);
 }

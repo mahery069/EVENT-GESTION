@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\helpers\Csrf;
 use app\helpers\PageRenderer;
+use app\services\AuditService;
 use Flight;
 use PDO;
 use PDOException;
@@ -26,7 +27,8 @@ class CategoryController
         }
 
         try {
-            Flight::db()->prepare('INSERT INTO categories (nom) VALUES (?)')->execute([$nom]);
+            $db = Flight::db();
+            $db->prepare('INSERT INTO categories (nom) VALUES (?)')->execute([$nom]);
         } catch (PDOException $e) {
             if ($this->isDuplicateName($e)) {
                 $this->renderCategories('Une catégorie porte déjà ce nom.');
@@ -35,11 +37,13 @@ class CategoryController
             throw $e;
         }
 
+        AuditService::logAction('create', 'category', (int) $db->lastInsertId(), ['fields' => ['nom']]);
         Flight::redirect('/admin/categories?cree=1');
     }
 
-    public function update(int $id): void
+    public function update(string $id): void
     {
+        $id = (int) $id;
         $this->checkCsrf();
 
         $nom = $this->validatedName();
@@ -64,11 +68,13 @@ class CategoryController
             throw $e;
         }
 
+        AuditService::logAction('update', 'category', $id, ['fields' => ['nom']]);
         Flight::redirect('/admin/categories?modifiee=1');
     }
 
-    public function destroy(int $id): void
+    public function destroy(string $id): void
     {
+        $id = (int) $id;
         $this->checkCsrf();
 
         $db = Flight::db();
@@ -94,6 +100,7 @@ class CategoryController
             throw $e;
         }
 
+        AuditService::logAction('delete', 'category', $id);
         Flight::redirect('/admin/categories?supprimee=1');
     }
 
