@@ -1,0 +1,98 @@
+<?php
+
+namespace app\controllers;
+
+use app\helpers\Csrf;
+use app\helpers\PageRenderer;
+use app\helpers\Session;
+use app\services\ProfileService;
+use Flight;
+
+class ProfileController
+{
+    public function showProfile(): void
+    {
+        $profile = ProfileService::getProfile(Session::currentUser()['id']);
+        if ($profile === null) {
+            Flight::halt(404, 'Profil introuvable.');
+            return;
+        }
+
+        PageRenderer::render('profile', [
+            'title' => 'Mon profil',
+            'profile' => $profile,
+            'profileErrors' => [],
+            'passwordErrors' => [],
+            'message' => $this->messageFromQuery(),
+        ]);
+    }
+
+    public function updateProfile(): void
+    {
+        $this->checkCsrf();
+
+        $result = ProfileService::updateProfile(Session::currentUser()['id'], $_POST);
+        if (!$result['ok']) {
+            $this->renderProfile(
+                ['nom' => (string) ($_POST['nom'] ?? ''), 'email' => (string) ($_POST['email'] ?? '')],
+                $result['errors']
+            );
+            return;
+        }
+
+        Flight::redirect('/profile?modifie=1');
+    }
+
+    public function changePassword(): void
+    {
+        $this->checkCsrf();
+
+        $result = ProfileService::changePassword(
+            Session::currentUser()['id'],
+            (string) ($_POST['ancien_mot_de_passe'] ?? ''),
+            (string) ($_POST['mot_de_passe'] ?? ''),
+            (string) ($_POST['confirmation'] ?? '')
+        );
+        if (!$result['ok']) {
+            $this->renderProfile(null, [], $result['errors']);
+            return;
+        }
+
+        Flight::redirect('/profile?mot_de_passe=modifie');
+    }
+
+    private function renderProfile(?array $old = null, array $profileErrors = [], array $passwordErrors = []): void
+    {
+        $profile = ProfileService::getProfile(Session::currentUser()['id']);
+        if ($profile === null) {
+            Flight::halt(404, 'Profil introuvable.');
+            return;
+        }
+
+        PageRenderer::render('profile', [
+            'title' => 'Mon profil',
+            'profile' => array_merge($profile, $old ?? []),
+            'profileErrors' => $profileErrors,
+            'passwordErrors' => $passwordErrors,
+            'message' => null,
+        ]);
+    }
+
+    private function checkCsrf(): void
+    {
+        if (!Csrf::verifyCsrf()) {
+            Flight::halt(403, 'Requete refusee : jeton CSRF invalide.');
+        }
+    }
+
+    private function messageFromQuery(): ?string
+    {
+        if (isset($_GET['modifie'])) {
+            return 'Votre profil a ete modifie.';
+        }
+        if (isset($_GET['mot_de_passe'])) {
+            return 'Votre mot de passe a ete modifie.';
+        }
+        return null;
+    }
+}

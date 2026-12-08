@@ -2,6 +2,9 @@
 
 use app\controllers\AuthController;
 use app\controllers\HomeController;
+use app\controllers\ProfileController;
+use app\middlewares\AuthMiddleware;
+use flight\net\Router;
 
 // Routes des comptes (connexion, inscription, profil, administration)
 
@@ -20,3 +23,9 @@ Flight::route('POST /forgot-password', [AuthController::class, 'forgot']);
 
 Flight::route('GET /reset-password/@token',  [AuthController::class, 'showReset']);
 Flight::route('POST /reset-password/@token', [AuthController::class, 'reset']);
+
+Flight::group('/profile', function (Router $router) {
+    $router->get('', [ProfileController::class, 'showProfile']);
+    $router->post('', [ProfileController::class, 'updateProfile']);
+    $router->post('/password', [ProfileController::class, 'changePassword']);
+}, [AuthMiddleware::class]);
