@@ -70,6 +70,34 @@ function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
+
+
+
+/* ---------- Erreur globale ---------- */
+// L'utilisateur voit un message générique ; le détail technique va dans app/log/error.log
+Flight::map('error', function (Throwable $e) {
+    error_log(
+        '[' . date('Y-m-d H:i:s') . '] ' . get_class($e) . ' : ' . $e->getMessage()
+        . ' (' . $e->getFile() . ':' . $e->getLine() . ")\n" . $e->getTraceAsString() . "\n\n",
+        3,
+        __DIR__ . '/../log/error.log'
+    );
+
+    try {
+        ob_start();
+        Flight::render('error', [], 'content');
+        Flight::render('layout', ['title' => 'Erreur']);
+        $html = ob_get_clean();
+    } catch (Throwable $t) {
+        // Même la page d'erreur a échoué : texte brut, toujours sans détail technique
+        if (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        $html = '<h1>Une erreur est survenue</h1><p><a href="/">Retour à l\'accueil</a></p>';
+    }
+
+    Flight::halt(500, $html);
+});
 /*
  .----..---.  .--.  .----.  .---.     .---. .-. .-.  .--.  .---.    .----. .-. .-..----. .----..-.  .-.
 { {__ {_   _}/ {} \ | {}  }{_   _}   {_   _}| {_} | / {} \{_   _}   | {}  }| { } || {}  }| {}  }\ \/ / 

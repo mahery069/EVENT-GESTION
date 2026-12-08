@@ -1,4 +1,10 @@
-<?php $user = \app\helpers\Session::currentUser(); ?>
+<?php
+
+use app\helpers\Navigation;
+
+// Fil d'Ariane : fourni par la page ($breadcrumb), sinon simplement le titre de la page
+$crumbs = $breadcrumb ?? (isset($title) && $title !== 'Accueil' ? [['label' => $title]] : []);
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -9,19 +15,19 @@
 <body>
     <header>
         <strong><a href="/">EventManager</a></strong>
-        <!-- Menu complet selon le rôle : étape 25 -->
-        <nav>
-            <?php if ($user): ?>
-                <span><?= e($user['nom']) ?> (<?= e($user['role']) ?>)</span>
-                <form method="post" action="/logout" style="display:inline">
-                    <?= \app\helpers\Csrf::field() ?>
-                    <button type="submit">Se déconnecter</button>
-                </form>
-            <?php else: ?>
-                <a href="/login">Connexion</a> · <a href="/register">Inscription</a>
-            <?php endif; ?>
-        </nav>
+        <?= Navigation::renderMenu() ?>
     </header>
+
+    <?= Navigation::renderBreadcrumb($crumbs) ?>
+
+    <?php
+
+    if (function_exists('renderFlash')) {
+        renderFlash();
+    } elseif (class_exists(\app\helpers\Flash::class) && method_exists(\app\helpers\Flash::class, 'renderFlash')) {
+        echo \app\helpers\Flash::renderFlash();
+    }
+    ?>
 
     <main>
         <?= $content ?>

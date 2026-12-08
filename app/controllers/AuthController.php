@@ -72,7 +72,9 @@ class AuthController
             return;
         }
 
-        Flight::redirect('/');
+        $destination = $_SESSION['intended'] ?? '/';
+        unset($_SESSION['intended']);
+        Flight::redirect($destination);
     }
 
     /* ---------- Deconnexion (POST + jeton CSRF) ---------- */
