@@ -4,6 +4,7 @@ use app\controllers\AuthController;
 use app\controllers\AdminController;
 use app\controllers\CategoryController;
 use app\controllers\HomeController;
+use app\controllers\ParticipantController;
 use app\controllers\ProfileController;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
@@ -32,6 +33,17 @@ Flight::group('/profile', function (Router $router) {
     $router->post('', [ProfileController::class, 'updateProfile']);
     $router->post('/password', [ProfileController::class, 'changePassword']);
 }, [AuthMiddleware::class]);
+
+Flight::group('/participants', function (Router $router) {
+    $router->get('', [ParticipantController::class, 'index']);
+    $router->get('/create', [ParticipantController::class, 'create']);
+    $router->post('', [ParticipantController::class, 'store']);
+    $router->get('/@id:[0-9]+', [ParticipantController::class, 'show']);
+    $router->get('/@id:[0-9]+/edit', [ParticipantController::class, 'edit']);
+    $router->post('/@id:[0-9]+', [ParticipantController::class, 'update']);
+    $router->get('/@id:[0-9]+/delete', [ParticipantController::class, 'confirmDelete']);
+    $router->post('/@id:[0-9]+/delete', [ParticipantController::class, 'destroy']);
+}, [new RoleMiddleware('organisateur', 'responsable', 'administrateur')]);
 
 Flight::group('/admin', function (Router $router) {
     $router->get('/users', [AdminController::class, 'listUsers']);

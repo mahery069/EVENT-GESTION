@@ -200,8 +200,9 @@ class EventRepository
     
     public function softDelete(int $id): bool
     {
-        $sql = "UPDATE events SET deleted_at = datetime('now') WHERE id = :id";
+        $sql = "UPDATE events SET deleted_at = datetime('now'), statut = 'annule' WHERE id = :id AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([':id' => $id]);
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() > 0;
     }
 }

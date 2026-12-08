@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\helpers\Csrf;
 use app\helpers\PageRenderer;
 use app\helpers\Session;
+use app\services\AuditService;
 use Flight;
 use PDO;
 
@@ -17,8 +18,9 @@ class AdminController
         $this->renderUsers();
     }
 
-    public function updateUserRole(int $id): void
+    public function updateUserRole(string $id): void
     {
+        $id = (int) $id;
         $this->checkCsrf();
 
         $role = $_POST['role'] ?? null;
@@ -48,11 +50,13 @@ class AdminController
         }
 
         $db->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([$role, $id]);
+        AuditService::logAction('update', 'user', $id, ['field' => 'role', 'from' => $user['role'], 'to' => $role]);
         Flight::redirect('/admin/users?role=modifie');
     }
 
-    public function disableUser(int $id): void
+    public function disableUser(string $id): void
     {
+        $id = (int) $id;
         $this->checkCsrf();
 
         if ($id === Session::currentUser()['id']) {
@@ -78,6 +82,7 @@ class AdminController
         }
 
         $db->prepare('UPDATE users SET actif = 0 WHERE id = ?')->execute([$id]);
+        AuditService::logAction('disable', 'user', $id, ['field' => 'actif', 'to' => 0]);
         Flight::redirect('/admin/users?desactive=1');
     }
 

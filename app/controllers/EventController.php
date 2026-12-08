@@ -4,6 +4,8 @@ namespace app\controllers;
 
 use flight\Engine;
 use app\repositories\EventRepository;
+use app\services\AuditService;
+use app\services\NotificationService;
 use app\validators\EventValidator;
 
 class EventController
@@ -60,8 +62,9 @@ class EventController
         ]);
     }
     
-    public function show(int $id)
+    public function show(string $id)
     {
+        $id = (int) $id;
         $event = $this->eventRepository->findWithRelations($id);
         
         if (!$event) {
@@ -109,12 +112,14 @@ class EventController
         
         $data['organizer_id'] = $_SESSION['user_id'] ?? 3;
         $eventId = $this->eventRepository->create($data);
-        
+        AuditService::logAction('create', 'event', $eventId, ['fields' => array_keys($data)]);
+
         $this->app->redirect('/events/' . $eventId);
     }
     
-    public function edit(int $id)
+    public function edit(string $id)
     {
+        $id = (int) $id;
         $event = $this->eventRepository->find($id);
         
         if (!$event) {
@@ -132,8 +137,15 @@ class EventController
         ]);
     }
     
-    public function update(int $id)
+    public function update(string $id)
     {
+        $id = (int) $id;
+        $existing = $this->eventRepository->find($id);
+        if (!$existing) {
+            $this->app->notFound();
+            return;
+        }
+
         $request = $this->app->request();
         $data = $request->data->getData();
         
@@ -152,14 +164,47 @@ class EventController
             return;
         }
         
-        $this->eventRepository->update($id, $data);
-        
+        $changedFields = [];
+        foreach (['titre', 'description', 'date_debut', 'lieu', 'capacite', 'prix', 'statut', 'category_id'] as $field) {
+            if ((string) ($existing[$field] ?? '') !== (string) ($data[$field] ?? '')) {
+                $changedFields[] = $field;
+            }
+        }
+        if (!$this->eventRepository->update($id, $data)) {
+            $this->app->halt(409, 'L’événement n’a pas pu être modifié.');
+            return;
+        }
+
+        if ($changedFields) {
+            AuditService::logAction('update', 'event', $id, ['fields' => $changedFields]);
+            $cancelled = ($existing['statut'] ?? '') !== 'annule' && ($data['statut'] ?? '') === 'annule';
+            $message = $cancelled
+                ? 'L’événement « ' . (string) $data['titre'] . ' » a été annulé.'
+                : 'L’événement « ' . (string) $data['titre'] . ' » a été modifié.';
+            NotificationService::notifyParticipants($id, $message);
+        }
+
         $this->app->redirect('/events/' . $id);
     }
     
-    public function destroy(int $id)
+    public function destroy(string $id)
     {
-        $this->eventRepository->softDelete($id);
+        $id = (int) $id;
+        $event = $this->eventRepository->find($id);
+        if (!$event) {
+            $this->app->notFound();
+            return;
+        }
+        if (!$this->eventRepository->softDelete($id)) {
+            $this->app->halt(409, 'L’événement n’a pas pu être supprimé.');
+            return;
+        }
+
+        AuditService::logAction('delete', 'event', $id, ['mode' => 'soft_delete']);
+        NotificationService::notifyParticipants(
+            $id,
+            'L’événement « ' . (string) $event['titre'] . ' » a été annulé.'
+        );
         $this->app->redirect('/events');
     }
 }
