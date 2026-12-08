@@ -77,18 +77,22 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 /**********************************************
  *           Database Service Setup           *
  **********************************************/
-// Uncomment and configure the following for your database:
+$databaseConfig = $config['database'] ?? [];
 
-// MySQL Example:
-// $dsn = 'mysql:host=' . $config['database']['host'] . ';dbname=' . $config['database']['dbname'] . ';charset=utf8mb4';
+if (!empty($databaseConfig['file_path'])) {
+	$dsn = 'sqlite:' . $databaseConfig['file_path'];
+} elseif (!empty($databaseConfig['host']) && !empty($databaseConfig['dbname'])) {
+	$dsn = 'mysql:host=' . $databaseConfig['host'] . ';dbname=' . $databaseConfig['dbname'] . ';charset=utf8mb4';
+} else {
+	throw new RuntimeException('Configure database.file_path or database.host and database.dbname in app/config/config.php.');
+}
 
-// SQLite Example:
-// $dsn = 'sqlite:' . $config['database']['file_path'];
-
-// Register Flight::db() service
-// In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
-// $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
-// $app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+$pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
+$app->register('db', $pdoClass, [
+	$dsn,
+	$databaseConfig['user'] ?? null,
+	$databaseConfig['password'] ?? null,
+]);
 
 /**********************************************
  *         Third-Party Integrations           *

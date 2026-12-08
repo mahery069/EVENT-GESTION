@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\helpers\Csrf;
+use app\helpers\PageRenderer;
 use app\helpers\Session;
 use app\services\AuthService;
 use Flight;
@@ -17,7 +18,7 @@ class AuthController
             Flight::redirect('/');
             return;
         }
-        Flight::renderPage('auth/register', ['title' => 'Inscription', 'errors' => [], 'old' => []]);
+        PageRenderer::render('auth/register', ['title' => 'Inscription', 'errors' => [], 'old' => []]);
     }
 
     public function register(): void
@@ -27,7 +28,7 @@ class AuthController
         $result = AuthService::registerUser($_POST);
         if (!$result['ok']) {
             // On conserve la saisie (sauf les mots de passe)
-            Flight::renderPage('auth/register', [
+            PageRenderer::render('auth/register', [
                 'title'  => 'Inscription',
                 'errors' => $result['errors'],
                 'old'    => ['nom' => $_POST['nom'] ?? '', 'email' => $_POST['email'] ?? ''],
@@ -46,7 +47,7 @@ class AuthController
             Flight::redirect('/');
             return;
         }
-        Flight::renderPage('auth/login', [
+        PageRenderer::render('auth/login', [
             'title' => 'Connexion',
             'error' => null,
             'old'   => [],
@@ -62,7 +63,7 @@ class AuthController
         $result = AuthService::loginUser($email, (string) ($_POST['mot_de_passe'] ?? ''), $_SERVER['REMOTE_ADDR'] ?? '');
 
         if (!$result['ok']) {
-            Flight::renderPage('auth/login', [
+            PageRenderer::render('auth/login', [
                 'title' => 'Connexion',
                 'error' => $result['error'],
                 'old'   => ['email' => $email],
@@ -86,7 +87,7 @@ class AuthController
 
     public function showForgot(): void
     {
-        Flight::renderPage('auth/forgot', ['title' => 'Mot de passe oublie', 'error' => null, 'sent' => false, 'old' => []]);
+        PageRenderer::render('auth/forgot', ['title' => 'Mot de passe oublie', 'error' => null, 'sent' => false, 'old' => []]);
     }
 
     public function forgot(): void
@@ -96,7 +97,7 @@ class AuthController
         $email  = (string) ($_POST['email'] ?? '');
         $result = AuthService::requestPasswordReset($email);
 
-        Flight::renderPage('auth/forgot', [
+        PageRenderer::render('auth/forgot', [
             'title' => 'Mot de passe oublie',
             'error' => $result['error'],
             'sent'  => $result['ok'],   // meme message que le compte existe ou non
@@ -107,10 +108,10 @@ class AuthController
     public function showReset(string $token): void
     {
         if (!AuthService::isResetTokenValid($token)) {
-            Flight::renderPage('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => '', 'errors' => ['token' => 'Lien invalide ou expire. Refaites une demande.']]);
+            PageRenderer::render('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => '', 'errors' => ['token' => 'Lien invalide ou expire. Refaites une demande.']]);
             return;
         }
-        Flight::renderPage('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => $token, 'errors' => []]);
+        PageRenderer::render('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => $token, 'errors' => []]);
     }
 
     public function reset(string $token): void
@@ -120,7 +121,7 @@ class AuthController
         $result = AuthService::resetPassword($token, (string) ($_POST['mot_de_passe'] ?? ''), (string) ($_POST['confirmation'] ?? ''));
         if (!$result['ok']) {
             $valide = !isset($result['errors']['token']);
-            Flight::renderPage('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => $valide ? $token : '', 'errors' => $result['errors']]);
+            PageRenderer::render('auth/reset', ['title' => 'Nouveau mot de passe', 'token' => $valide ? $token : '', 'errors' => $result['errors']]);
             return;
         }
 
