@@ -42,6 +42,7 @@ $config = require('config.php');
  * of a services container by registering classes to the Engine class.
  */ 
 require('services.php');
+$app->set('flight.handle_errors', true);
 
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
@@ -55,12 +56,6 @@ $router = $app->router();
  */
 require('routes.php');
 
-// At this point, your app should have all the instructions it needs and it'll
-// "start" processing everything. This is where the magic happens.
-$app->start();
-
-
-
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
 Flight::set('app.url', 'http://localhost:8000');
@@ -70,8 +65,6 @@ function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
-
-
 
 /* ---------- Erreur globale ---------- */
 // L'utilisateur voit un message générique ; le détail technique va dans app/log/error.log
@@ -89,7 +82,6 @@ Flight::map('error', function (Throwable $e) {
         Flight::render('layout', ['title' => 'Erreur']);
         $html = ob_get_clean();
     } catch (Throwable $t) {
-        // Même la page d'erreur a échoué : texte brut, toujours sans détail technique
         if (ob_get_level() > 0) {
             ob_end_clean();
         }
@@ -98,6 +90,10 @@ Flight::map('error', function (Throwable $e) {
 
     Flight::halt(500, $html);
 });
+
+// At this point, your app should have all the instructions it needs and it'll
+// "start" processing everything. This is where the magic happens.
+$app->start();
 /*
  .----..---.  .--.  .----.  .---.     .---. .-. .-.  .--.  .---.    .----. .-. .-..----. .----..-.  .-.
 { {__ {_   _}/ {} \ | {}  }{_   _}   {_   _}| {_} | / {} \{_   _}   | {}  }| { } || {}  }| {}  }\ \/ / 
