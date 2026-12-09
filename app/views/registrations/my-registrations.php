@@ -1,6 +1,25 @@
 <div class="card">
     <h1 class="card-title">Mes inscriptions</h1>
 
+    <!-- Filtre statut -->
+    <form method="GET" action="/my-registrations" class="form-group" style="margin-bottom: var(--espace-xl);">
+        <div class="d-flex gap-m flex-wrap">
+            <div style="flex: 1; min-width: 180px;">
+                <label class="form-label" for="statut">Statut</label>
+                <select id="statut" name="statut" class="form-select">
+                    <option value="">Tous les statuts</option>
+                    <option value="en_attente" <?= ($filters['statut'] ?? '') == 'en_attente' ? 'selected' : '' ?>>En attente</option>
+                    <option value="confirmee" <?= ($filters['statut'] ?? '') == 'confirmee' ? 'selected' : '' ?>>Confirmée</option>
+                    <option value="annulee" <?= ($filters['statut'] ?? '') == 'annulee' ? 'selected' : '' ?>>Annulée</option>
+                </select>
+            </div>
+            <div class="d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filtrer</button>
+                <a href="/my-registrations" class="btn btn-outline" style="margin-left: var(--espace-s);">Réinitialiser</a>
+            </div>
+        </div>
+    </form>
+
     <?php if (empty($registrations)): ?>
         <div class="empty-state">
             <div class="empty-state-icon">📋</div>
@@ -32,7 +51,9 @@
                             <?= number_format($registration['event_prix'], 0, ',', ' ') ?> Ar
                         </div>
                         <div class="event-card-actions d-flex flex-column gap-s mt-auto pt-m">
-                            <span class="badge badge-info"><?= htmlspecialchars($registration['statut'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="badge badge-<?= $registration['statut'] === 'confirmee' ? 'success' : ($registration['statut'] === 'en_attente' ? 'warning' : 'danger') ?>">
+                                <?= htmlspecialchars(ucfirst($registration['statut']), ENT_QUOTES, 'UTF-8') ?>
+                            </span>
                             <?php if ($registration['statut'] !== 'annulee'): ?>
                                 <form method="post" action="/events/<?= htmlspecialchars($registration['event_id'], ENT_QUOTES, 'UTF-8') ?>/cancel" class="d-inline">
                                     <?= \app\helpers\Csrf::field() ?>
@@ -50,7 +71,7 @@
         <?php
         $query = array_filter([
             'statut' => $filters['statut'] ?? '',
-        ], static function ($value) { return $value !== ''; });
+        ], fn($v) => $v !== '');
         ?>
         <nav aria-label="Pagination" class="pagination">
             <p>Page <?= (int) $pagination['current'] ?> sur <?= (int) $pagination['total'] ?> — <?= (int) $pagination['total_items'] ?> inscription(s)</p>

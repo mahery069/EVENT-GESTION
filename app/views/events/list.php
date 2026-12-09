@@ -1,11 +1,11 @@
 <div class="card">
     <h1 class="card-title">Événements</h1>
-    
-    <form method="get" action="/events" class="form-group">
+
+    <form method="get" action="/events" class="form-group" id="events-filter-form">
         <div class="d-flex gap-m flex-wrap">
             <div style="flex: 1; min-width: 150px;">
                 <label class="form-label" for="search">Rechercher</label>
-                <input type="search" id="search" name="search" value="<?= htmlspecialchars($filters['search'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="form-input">
+                <input type="search" id="search" name="search" value="<?= htmlspecialchars($filters['search'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="form-input" placeholder="Titre, description..." autocomplete="off">
             </div>
             <div style="flex: 1; min-width: 150px;">
                 <label class="form-label" for="category_id">Catégorie</label>
@@ -98,3 +98,30 @@
         <?php endif; ?>
     </nav>
 <?php endif; ?>
+
+<!-- Debounce search (300ms) -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('search');
+    const form = document.getElementById('events-filter-form');
+    let debounceTimer;
+
+    if (searchInput && form) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+                form.submit();
+            }, 300);
+        });
+
+        // Submit aussi sur Entrée (sans attendre debounce)
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                clearTimeout(debounceTimer);
+                form.submit();
+            }
+        });
+    }
+});
+</script>

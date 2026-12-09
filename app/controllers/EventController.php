@@ -67,15 +67,16 @@ class EventController
     {
         $id = (int) $id;
         $event = $this->eventRepository->findWithRelations($id);
-        
+
         if (!$event) {
             $this->app->notFound();
             return;
         }
-        
+
         PageRenderer::render('events/show', [
             'title' => $event['titre'],
             'event' => $event,
+            'csrf_token' => \app\helpers\Csrf::csrfToken(),
         ]);
     }
     

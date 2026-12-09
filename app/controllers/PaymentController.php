@@ -42,8 +42,14 @@ class PaymentController
             return;
         }
         
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $participantId = $participant['id'] ?? null;
+
         // Vérifier que l'utilisateur est le participant ou a un rôle autorisé
-        if ($registration['participant_id'] != $userId && !in_array($_SESSION['role'] ?? '', ['responsable', 'administrateur'])) {
+        if ($participantId === null || ($registration['participant_id'] != $participantId && !in_array($_SESSION['role'] ?? '', ['responsable', 'administrateur']))) {
             Flash::error('Accès non autorisé');
             $this->app->redirect('/my-registrations');
             return;
@@ -68,21 +74,33 @@ class PaymentController
     public function create(int $registrationId)
     {
         $userId = $_SESSION['user_id'] ?? null;
-        
+
         if (!$userId) {
             $this->app->redirect('/login');
             return;
         }
-        
+
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$participant) {
+            Flash::error('Profil participant introuvable');
+            $this->app->redirect('/profile');
+            return;
+        }
+        $participantId = $participant['id'];
+
         $registration = $this->registrationRepository->find($registrationId);
-        
+
         if (!$registration) {
             Flash::error('Inscription non trouvée');
             $this->app->redirect('/my-registrations');
             return;
         }
-        
-        if ($registration['participant_id'] != $userId) {
+
+        if ($registration['participant_id'] != $participantId) {
             Flash::error('Accès non autorisé');
             $this->app->redirect('/my-registrations');
             return;
@@ -111,14 +129,33 @@ class PaymentController
     {
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
-        
+
         if (!$userId) {
             $this->app->redirect('/login');
             return;
         }
-        
+
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$participant) {
+            Flash::error('Profil participant introuvable');
+            $this->app->redirect('/profile');
+            return;
+        }
+        $participantId = $participant['id'];
+
+        $registration = $this->registrationRepository->find($registrationId);
+        if (!$registration || $registration['participant_id'] != $participantId) {
+            Flash::error('Accès non autorisé');
+            $this->app->redirect('/my-registrations');
+            return;
+        }
+
         // Vérifier le jeton CSRF
-        if (!Csrf::verifyToken($request->data->csrf_token ?? '')) {
+        if (!Csrf::verifyCsrf()) {
             Flash::error('Erreur de sécurité : jeton invalide');
             $this->app->redirect('/registrations/' . $registrationId . '/payments/create');
             return;
