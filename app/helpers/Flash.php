@@ -69,23 +69,25 @@ class Flash
     public static function renderFlash(string $type): void
     {
         $message = self::getFlash($type);
-        
+
         if ($message) {
-            echo '<div class="flash flash-' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '">';
+            $role = $type === 'error' ? ' role="alert"' : ' role="status"';
+            echo '<div class="flash flash-' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '"' . $role . '>';
             echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
             echo '</div>';
         }
     }
-    
+
     /**
      * Afficher tous les messages de session
      */
     public static function renderAll(): void
     {
         $messages = self::getAll();
-        
+
         foreach ($messages as $type => $message) {
-            echo '<div class="flash flash-' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '">';
+            $role = $type === 'error' ? ' role="alert"' : ' role="status"';
+            echo '<div class="flash flash-' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '"' . $role . '>';
             echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
             echo '</div>';
         }

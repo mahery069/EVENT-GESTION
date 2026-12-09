@@ -45,18 +45,21 @@ class Navigation
     public static function renderMenu(): string
     {
         $user = Session::currentUser();
-        $html = '<nav aria-label="Menu principal"><ul>';
+        $html = '<nav aria-label="Menu principal"><ul style="display: flex; gap: var(--espace-m); list-style: none; margin: 0; padding: 0;">';
 
         foreach (self::links($user['role'] ?? null) as [$label, $url]) {
-            $html .= '<li><a href="' . e($url) . '">' . e($label) . '</a></li>';
+            $html .= '<li><a href="' . e($url) . '" class="btn btn-outline">' . e($label) . '</a></li>';
         }
 
         if ($user) {
-            $html .= '<li>' . e($user['nom']) . ' (' . e($user['role']) . ')</li>'
-                . '<li><form method="post" action="/logout">' . Csrf::field()
-                . '<button type="submit">Se deconnecter</button></form></li>';
+            $html .= '<li class="user-info" style="display: flex; align-items: center; gap: var(--espace-s);">'
+                . '<span>' . e($user['nom']) . '</span>'
+                . '<span class="badge badge-info" style="font-size: 0.75rem;">' . e(ucfirst($user['role'])) . '</span>'
+                . '</li>'
+                . '<li><form method="post" action="/logout" style="display: inline;">' . Csrf::field()
+                . '<button type="submit" class="btn btn-outline">Se déconnecter</button></form></li>';
         } else {
-            $html .= '<li><a href="/login">Connexion</a></li><li><a href="/register">Inscription</a></li>';
+            $html .= '<li><a href="/login" class="btn btn-connexion">Connexion</a></li><li><a href="/register" class="btn btn-primary">Inscription</a></li>';
         }
 
         return $html . '</ul></nav>';
@@ -72,7 +75,7 @@ class Navigation
             return '';
         }
 
-        $html = '<nav aria-label="Fil d\'Ariane"><ol><li><a href="/">Accueil</a></li>';
+        $html = '<nav aria-label="Fil d\'Ariane" class="breadcrumb"><ol style="display: flex; gap: var(--espace-s); list-style: none; margin: 0; padding: 0;"><li><a href="/">Accueil</a></li>';
         $last = count($crumbs) - 1;
         foreach ($crumbs as $i => $crumb) {
             if ($i === $last || empty($crumb['url'])) {

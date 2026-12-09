@@ -23,11 +23,12 @@ class RegistrationRepository
     {
         $offset = ($page - 1) * $perPage;
         
-        $sql = "SELECT r.*, e.titre as event_titre, e.date_debut as event_date, e.prix as event_prix,
+        $sql = "SELECT r.*, e.titre as event_titre, e.date_debut as event_date, e.lieu as event_lieu, e.prix as event_prix, c.nom as category_nom,
                 u.email as participant_email
                 FROM registrations r
                 INNER JOIN events e ON r.event_id = e.id
                 INNER JOIN users u ON r.participant_id = u.id
+                LEFT JOIN categories c ON e.category_id = c.id
                 WHERE 1=1";
         
         $params = [];
@@ -50,7 +51,7 @@ class RegistrationRepository
             $params[':statut'] = $filters['statut'];
         }
         
-        $sql .= " ORDER BY r.date_inscription DESC LIMIT :limit OFFSET :offset";
+        $sql .= " ORDER BY r.date_creation DESC LIMIT :limit OFFSET :offset";
         
         $stmt = $this->db->prepare($sql);
         

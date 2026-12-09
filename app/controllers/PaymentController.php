@@ -7,6 +7,7 @@ use app\repositories\RegistrationRepository;
 use app\services\PaymentService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
+use app\helpers\PageRenderer;
 
 class PaymentController
 {
@@ -52,7 +53,7 @@ class PaymentController
         $remainingBalance = $this->paymentService->getRemainingBalance($registrationId);
         $lines = $this->registrationRepository->getRegistrationLines($registrationId);
         
-        $this->app->render('payments/index', [
+        PageRenderer::render('payments/index', [
             'title' => 'Paiements',
             'registration' => $registration,
             'payments' => $payments,
@@ -95,7 +96,7 @@ class PaymentController
             return;
         }
         
-        $this->app->render('payments/form', [
+        PageRenderer::render('payments/form', [
             'title' => 'Effectuer un paiement',
             'registration' => $registration,
             'remaining_balance' => $remainingBalance,

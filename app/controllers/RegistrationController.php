@@ -8,6 +8,7 @@ use app\repositories\EventRepository;
 use app\services\RegistrationService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
+use app\helpers\PageRenderer;
 
 class RegistrationController
 {
@@ -46,7 +47,7 @@ class RegistrationController
         
         $totalPages = (int) ceil($total / $perPage);
         
-        $this->app->render('registrations/index', [
+        PageRenderer::render('registrations/index', [
             'title' => 'Inscriptions',
             'registrations' => $registrations,
             'pagination' => [
@@ -86,7 +87,7 @@ class RegistrationController
         
         $totalPages = (int) ceil($total / $perPage);
         
-        $this->app->render('registrations/my-registrations', [
+        PageRenderer::render('registrations/my-registrations', [
             'title' => 'Mes inscriptions',
             'registrations' => $registrations,
             'pagination' => [

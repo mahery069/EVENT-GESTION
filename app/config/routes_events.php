@@ -4,6 +4,7 @@ use app\controllers\EventController;
 use app\controllers\RegistrationController;
 use app\controllers\PaymentController;
 use app\controllers\DashboardController;
+use app\controllers\TrashController;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
 
@@ -44,4 +45,10 @@ $router->group('/my-registrations', function($router) {
 
 $router->group('/registrations', function($router) {
     $router->get('/', [RegistrationController::class, 'index']);
+}, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
+
+$router->group('/trash', function($router) {
+    $router->get('', [TrashController::class, 'listTrashed']);
+    $router->post('/@id:[0-9]+/restore', [TrashController::class, 'restore']);
+    $router->post('/@id:[0-9]+/purge', [TrashController::class, 'purge']);
 }, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
