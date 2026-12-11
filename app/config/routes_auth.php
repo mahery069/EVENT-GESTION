@@ -76,6 +76,7 @@ if (class_exists(\app\controllers\ProfileController::class)) {
         $router->get('',           [\app\controllers\ProfileController::class, 'showProfile']);
         $router->post('',          [\app\controllers\ProfileController::class, 'updateProfile']);
         $router->post('/password', [\app\controllers\ProfileController::class, 'changePassword']);
+        $router->post('/resend-verification', [AuthController::class, 'resendVerification']);
     }, [AuthMiddleware::class]);
 }
 

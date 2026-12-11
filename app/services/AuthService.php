@@ -330,6 +330,62 @@ class AuthService
         return true;
     }
 
+    /** Vrai si l'adresse e-mail du compte est verifiee. */
+    public static function isEmailVerified(int $userId): bool
+    {
+        $stmt = Flight::db()->prepare('SELECT email_verified_at FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $value = $stmt->fetchColumn();
+        return $value !== false && $value !== null;
+    }
+
+    /**
+     * Demande de changement d'adresse e-mail : envoie un lien de confirmation
+     * a la NOUVELLE adresse. L'ancienne reste active tant que le lien n'est pas utilise.
+     * Retourne ['ok' => bool, 'errors' => [champ => message]].
+     */
+    public static function requestEmailChange(int $userId, string $newEmail): array
+    {
+        $newEmail = strtolower(trim($newEmail));
+        if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['ok' => false, 'errors' => ['email' => 'Adresse e-mail invalide.']];
+        }
+
+        $db = Flight::db();
+
+        // La nouvelle adresse ne doit etre prise par aucun autre compte
+        $stmt = $db->prepare('SELECT 1 FROM users WHERE email = ? AND id != ?');
+        $stmt->execute([$newEmail, $userId]);
+        if ($stmt->fetchColumn()) {
+            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+        }
+        $stmt = $db->prepare('SELECT 1 FROM participants WHERE email = ? AND (user_id IS NULL OR user_id != ?)');
+        $stmt->execute([$newEmail, $userId]);
+        if ($stmt->fetchColumn()) {
+            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $hash  = hash('sha256', $token);
+
+        $db->prepare("DELETE FROM email_verification_tokens WHERE user_id = ? AND type = 'email_change'")
+           ->execute([$userId]);
+        $db->prepare("INSERT INTO email_verification_tokens (user_id, token_hash, type, new_email, expires_at) VALUES (?, ?, 'email_change', ?, datetime('now', ?))")
+           ->execute([$userId, $hash, $newEmail, self::VERIFY_DUREE]);
+
+        $lien = rtrim((string) Flight::get('app.url'), '/') . '/verify-email/' . $token;
+        self::sendMail(
+            $newEmail,
+            'Confirmation de votre nouvelle adresse e-mail',
+            "Bonjour,\n\nVous avez demande a remplacer l'adresse e-mail de votre compte EventManager.\n\n"
+            . "Confirmez ce changement (lien valable 24 heures) :\n$lien\n\n"
+            . "Tant que vous ne cliquez pas, votre ancienne adresse reste active.\n"
+            . "Si vous n'etes pas à l'origine de cette demande, ignorez ce message."
+        );
+
+        return ['ok' => true, 'errors' => []];
+    }
+
     private static function findResetRow(string $token): ?array
     {
         if (!ctype_xdigit($token) || strlen($token) !== 64) {

@@ -7,6 +7,22 @@
         </div>
     <?php endif; ?>
 
+    <?php if (empty($profile['email_verified'])): ?>
+        <div class="flash flash-info">
+            <p role="alert">Votre adresse e-mail n'est pas encore verifiee : l'inscription a un evenement et le paiement sont bloques.</p>
+            <form method="post" action="/profile/resend-verification">
+                <?= \app\helpers\Csrf::field() ?>
+                <button type="submit" class="btn btn-secondary">Renvoyer le lien de verification</button>
+            </form>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($profile['pending_email'])): ?>
+        <div class="flash flash-info">
+            <p role="status">Changement d'adresse en attente : un lien de confirmation a ete envoye a <?= e($profile['pending_email']) ?>. Votre adresse actuelle reste active jusqu'a confirmation.</p>
+        </div>
+    <?php endif; ?>
+
     <section aria-labelledby="profile-heading">
         <div class="card-header">
             <h2 id="profile-heading" class="card-title">Informations personnelles</h2>
