@@ -18,6 +18,11 @@ class AuthService
 
     private const RESET_DUREE = '+1 hour'; // validite du lien de reinitialisation
 
+    // Limitation des demandes de reinitialisation :
+    private const MAX_RESET_EMAIL = 3;    // demandes par e-mail
+    private const MAX_RESET_IP    = 10;   // demandes par adresse IP
+    private const RESET_FENETRE   = '-1 hour';
+
     /**
      * Cree un compte avec le rôle « participant » et son profil participant.
      * Retourne ['ok' => bool, 'errors' => [champ => message], 'user_id' => int|null]
@@ -174,11 +179,21 @@ class AuthService
     /**
      * Demande de reinitialisation. Reponse identique que l'e-mail existe ou non
      */
-    public static function requestPasswordReset(string $email): array
+    public static function requestPasswordReset(string $email, string $ip = ''): array
     {
         $email = strtolower(trim($email));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['ok' => false, 'error' => 'Adresse e-mail invalide.'];
+        }
+
+        $ip = $ip !== '' ? $ip : ($_SERVER['REMOTE_ADDR'] ?? 'inconnue');
+
+        // On compte chaque demande, meme pour une adresse inconnue
+        self::recordResetAttempt($email, $ip);
+
+        // Au-dela du quota on reponds sans rien envoyer : meme message qu'une demande normale
+        if (self::isResetLimited($email, $ip)) {
+            return ['ok' => true, 'error' => null];
         }
 
         $db   = Flight::db();
@@ -245,6 +260,31 @@ class AuthService
         $stmt = Flight::db()->prepare("SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > datetime('now')");
         $stmt->execute([hash('sha256', $token)]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Enregistre une demande de reinitialisation pour le quota. */
+    private static function recordResetAttempt(string $email, string $ip): void
+    {
+        $db = Flight::db();
+        $db->prepare('INSERT INTO password_reset_attempts (email, ip_address) VALUES (?, ?)')->execute([$email, $ip]);
+        // Menage : on garde 1 jour d'historique
+        $db->exec("DELETE FROM password_reset_attempts WHERE date_creation < datetime('now', '-1 day')");
+    }
+
+    /** Vrai si le quota de demandes est atteint pour cet e-mail ou cette IP. */
+    private static function isResetLimited(string $email, string $ip): bool
+    {
+        $db = Flight::db();
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM password_reset_attempts WHERE email = ? AND date_creation > datetime('now', ?)");
+        $stmt->execute([$email, self::RESET_FENETRE]);
+        $byEmail = (int) $stmt->fetchColumn();
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM password_reset_attempts WHERE ip_address = ? AND date_creation > datetime('now', ?)");
+        $stmt->execute([$ip, self::RESET_FENETRE]);
+        $byIp = (int) $stmt->fetchColumn();
+
+        return $byEmail > self::MAX_RESET_EMAIL || $byIp > self::MAX_RESET_IP;
     }
 
     /**

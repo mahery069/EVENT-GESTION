@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL DEFAULT 'participant'
         CHECK (role IN ('participant','organisateur','responsable','administrateur')),
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0,1)),
+    email_verified_at TEXT,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -60,3 +61,14 @@ CREATE TABLE IF NOT EXISTS password_resets (
 CREATE INDEX IF NOT EXISTS idx_attempts_email ON login_attempts(email, date_creation);
 CREATE INDEX IF NOT EXISTS idx_attempts_ip ON login_attempts(ip_address, date_creation);
 CREATE INDEX IF NOT EXISTS idx_resets_user ON password_resets(user_id);
+
+-- Limitation des demandes de reinitialisation du mot de passe
+CREATE TABLE IF NOT EXISTS password_reset_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE,
+    ip_address TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_reset_attempts_email ON password_reset_attempts(email, date_creation);
+CREATE INDEX IF NOT EXISTS idx_reset_attempts_ip ON password_reset_attempts(ip_address, date_creation);
