@@ -159,8 +159,33 @@ class RegistrationService
                 return true;
             }
 
-            // TODO: Validation des transitions autorisées (à faire dans RegistrationPolicy - Étape 2B)
-            // Pour l'instant, on autorise toutes les transitions vers un statut valide
+            // Déterminer le rôle de l'utilisateur et s'il est propriétaire
+            $userRole = RegistrationPolicy::getSystemRole(); // défaut = système
+            $isOwner = false;
+
+            if ($userId !== null) {
+                // Récupérer le rôle de l'utilisateur
+                $stmt = $this->db->prepare("SELECT role FROM users WHERE id = :id");
+                $stmt->execute([':id' => $userId]);
+                $user = $stmt->fetch(PDO::FETCH_ASSOC);
+                $userRole = $user['role'] ?? 'participant';
+
+                // Vérifier si l'utilisateur est le participant propriétaire de l'inscription
+                $stmt = $this->db->prepare("SELECT participant_id FROM registrations WHERE id = :id");
+                $stmt->execute([':id' => $registrationId]);
+                $reg = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($reg) {
+                    $stmt = $this->db->prepare("SELECT id FROM participants WHERE user_id = :user_id AND id = :participant_id");
+                    $stmt->execute([':user_id' => $userId, ':participant_id' => $reg['participant_id']]);
+                    $isOwner = (bool) $stmt->fetch(PDO::FETCH_ASSOC);
+                }
+            }
+
+            // Valider la transition via la Policy
+            if (!RegistrationPolicy::canTransition($oldStatus, $newStatus, $userRole, $isOwner)) {
+                $this->db->rollBack();
+                return false;
+            }
 
             // Mettre à jour le statut de l'inscription
             $stmt = $this->db->prepare("UPDATE registrations SET statut = :statut WHERE id = :id");
