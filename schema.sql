@@ -100,6 +100,19 @@ CREATE TABLE IF NOT EXISTS registrations (
     UNIQUE (participant_id, event_id)
 );
 
+CREATE TABLE IF NOT EXISTS registration_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    registration_id INTEGER NOT NULL REFERENCES registrations(id) ON DELETE CASCADE,
+    old_status TEXT NOT NULL CHECK (old_status IN ('en_attente','confirmee','annulee')),
+    new_status TEXT NOT NULL CHECK (new_status IN ('en_attente','confirmee','annulee')),
+    changed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    changed_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reason TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_reg_status_history_registration ON registration_status_history(registration_id);
+CREATE INDEX IF NOT EXISTS idx_reg_status_history_date ON registration_status_history(changed_at);
+
 CREATE TABLE IF NOT EXISTS registration_lines (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     registration_id INTEGER NOT NULL REFERENCES registrations(id) ON DELETE CASCADE,
