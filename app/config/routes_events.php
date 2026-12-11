@@ -41,10 +41,12 @@ $router->group('/dashboard', function($router) {
 
 $router->group('/my-registrations', function($router) {
     $router->get('/', [RegistrationController::class, 'myRegistrations']);
+    $router->get('/@id:[0-9]+', [RegistrationController::class, 'show']);
 }, [AuthMiddleware::class]);
 
 $router->group('/registrations', function($router) {
     $router->get('/', [RegistrationController::class, 'index']);
+    $router->get('/@id:[0-9]+', [RegistrationController::class, 'show']);
 }, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
 
 $router->group('/trash', function($router) {
