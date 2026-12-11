@@ -96,12 +96,12 @@ public static function requireLogin(): bool
 ## Scénario de test
 
 ### Prérequis
-- Compte participant : `participant@demo.mg` / `Demo1234!`
-- Compte organisateur : `organisateur@demo.mg` / `Demo1234!`
+- Compte participant : `nyavosedraniaina@gmail.com` / `Demo1234!`
+- Compte organisateur : `maheryharison20@gmail.com` / `Demo1234!`
 
 ### Test 1 : Tentative d'injection via formulaire profil (nom/email)
 
-1. Se connecter en tant que `participant@demo.mg`
+1. Se connecter en tant que `nyavosedraniaina@gmail.com`
 2. Ouvrir `/profile`
 3. Ouvrir les outils développeur (F12) → onglet Network
 4. Modifier le HTML : ajouter `<input type="hidden" name="role" value="administrateur">` dans le formulaire
@@ -116,14 +116,14 @@ public static function requireLogin(): bool
 ```bash
 # Connexion pour récupérer le cookie de session
 curl -c cookies.txt -X POST http://localhost:8000/login \
-  -d "email=participant@demo.mg" \
+  -d "email=nyavosedraniaina@gmail.com" \
   -d "mot_de_passe=Demo1234!" \
   -d "csrf_token=<TOKEN>"
 
 # Tentative de modification du rôle via injection
 curl -b cookies.txt -X POST http://localhost:8000/profile \
   -d "nom=Test" \
-  -d "email=participant@demo.mg" \
+  -d "email=nyavosedraniaina@gmail.com" \
   -d "role=administrateur" \
   -d "csrf_token=<TOKEN>"
 ```

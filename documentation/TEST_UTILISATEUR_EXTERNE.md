@@ -14,7 +14,7 @@
 **Navigateur** : □ Chrome □ Firefox □ Safari □ Edge  
 
 **Instructions données au testeur** :
-> "Tu es un participant qui veut s'inscrire à une formation. Voici tes identifiants : participant@demo.mg / Demo1234!. Essaie de faire une inscription complète jusqu'au paiement. Dis-moi tout ce qui te semble confus, manquant ou cassé."
+> "Tu es un participant qui veut s'inscrire à une formation. Voici tes identifiants : nyavosedraniaina@gmail.com / Demo1234!. Essaie de faire une inscription complète jusqu'au paiement. Dis-moi tout ce qui te semble confus, manquant ou cassé."
 
 ---
 
