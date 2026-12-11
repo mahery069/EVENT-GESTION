@@ -84,11 +84,22 @@ class EventService
                 ];
             }
             
+            // Récupérer les infos de l'événement avant suppression pour l'audit
+            $stmt = $this->db->prepare("SELECT titre, organizer_id FROM events WHERE id = :id");
+            $stmt->execute([':id' => $eventId]);
+            $eventInfo = $stmt->fetch(PDO::FETCH_ASSOC);
+
             // Suppression définitive
             $sql = "DELETE FROM events WHERE id = :id";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':id' => $eventId]);
-            
+
+            // Audit : purge définitive
+            AuditService::logAction('event_purged', 'event', $eventId, [
+                'titre' => $eventInfo['titre'] ?? '',
+                'organizer_id' => $eventInfo['organizer_id'] ?? null,
+            ]);
+
             return [
                 'success' => true,
                 'message' => 'Événement supprimé définitivement',

@@ -212,6 +212,14 @@ class RegistrationService
                 ':reason' => $reason,
             ]);
 
+            // Audit : changement de statut inscription
+            AuditService::logAction('registration_status_changed', 'registration', $registrationId, [
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'reason' => $reason,
+                'changed_by_user_id' => $userId,
+            ]);
+
             $this->db->commit();
             return true;
 

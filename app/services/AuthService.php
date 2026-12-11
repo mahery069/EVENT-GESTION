@@ -201,6 +201,12 @@ class AuthService
                 "Bonjour {$user['nom']},\n\nPour choisir un nouveau mot de passe (lien valable 1 heure) :\n$lien\n\n"
                 . "Si vous n'etes pas à l'origine de cette demande, ignorez ce message."
             );
+
+            // Audit : demande de réinitialisation
+            AuditService::logAction('password_reset_requested', 'user', $user['id'], [
+                'email' => $email,
+                'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+            ]);
         }
 
         return ['ok' => true, 'error' => null];
@@ -233,6 +239,11 @@ class AuthService
            ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
         $db->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$row['user_id']]); // jeton à usage unique
         $db->commit();
+
+        // Audit : utilisation du jeton de réinitialisation
+        AuditService::logAction('password_reset_used', 'user', $row['user_id'], [
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+        ]);
 
         return ['ok' => true, 'errors' => []];
     }
