@@ -36,6 +36,8 @@ class AuthController
             return;
         }
 
+        AuthService::sendVerificationEmail($result['user_id']);
+
         Flight::redirect('/login?inscrit=1'); // POST-redirect-GET
     }
 
@@ -130,6 +132,14 @@ class AuthController
         Flight::redirect('/login?reset=1');
     }
 
+    /* ---------- Verification de l'adresse e-mail ---------- */
+
+    public function verifyEmail(string $token): void
+    {
+        $ok = AuthService::verifyEmailToken($token);
+        Flight::redirect($ok ? '/login?verifie=1' : '/login?verif_invalide=1');
+    }
+
     /* ---------- Utilitaires ---------- */
 
     private function checkCsrf(): void
@@ -146,6 +156,12 @@ class AuthController
         }
         if (!empty($_GET['reset'])) {
             return 'Mot de passe modifie. Vous pouvez vous connecter.';
+        }
+        if (!empty($_GET['verifie'])) {
+            return 'Adresse e-mail verifiee. Vous pouvez vous connecter.';
+        }
+        if (!empty($_GET['verif_invalide'])) {
+            return 'Lien de verification invalide ou expire.';
         }
         return null;
     }

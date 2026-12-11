@@ -16,7 +16,8 @@ class AuthService
     private const MAX_ECHECS_IP    = 20;   // echecs par adresse IP
     private const FENETRE_MINUTES  = 15;   // duree du comptage et du blocage
 
-    private const RESET_DUREE = '+1 hour'; // validite du lien de reinitialisation
+    private const RESET_DUREE = '+1 hour';     // validite du lien de reinitialisation
+    private const VERIFY_DUREE = '+24 hours';  // validite du lien de verification d'e-mail
 
     // Limitation des demandes de reinitialisation :
     private const MAX_RESET_EMAIL = 3;    // demandes par e-mail
@@ -250,6 +251,83 @@ class AuthService
         $db->commit();
 
         return ['ok' => true, 'errors' => []];
+    }
+
+    /**
+     * Envoie le lien de verification d'adresse e-mail apres l'inscription.
+     * Meme logique que la reinitialisation : jeton aleatoire, seul le haché est stocke.
+     */
+    public static function sendVerificationEmail(int $userId): void
+    {
+        $db   = Flight::db();
+        $stmt = $db->prepare('SELECT id, nom, email, email_verified_at FROM users WHERE id = ? AND actif = 1');
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user || $user['email_verified_at'] !== null) {
+            return; // compte inexistant ou deja verifie : rien a faire
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $hash  = hash('sha256', $token);
+
+        $db->prepare("DELETE FROM email_verification_tokens WHERE user_id = ? AND type = 'verify'")
+           ->execute([$userId]);
+        $db->prepare("INSERT INTO email_verification_tokens (user_id, token_hash, type, expires_at) VALUES (?, ?, 'verify', datetime('now', ?))")
+           ->execute([$userId, $hash, self::VERIFY_DUREE]);
+
+        $lien = rtrim((string) Flight::get('app.url'), '/') . '/verify-email/' . $token;
+        self::sendMail(
+            $user['email'],
+            'Verification de votre adresse e-mail',
+            "Bonjour {$user['nom']},\n\nConfirmez votre adresse e-mail (lien valable 24 heures) :\n$lien\n\n"
+            . "Si vous n'etes pas à l'origine de cette inscription, ignorez ce message."
+        );
+    }
+
+    /**
+     * Verifie un jeton de verification. Jeton a usage unique.
+     * Retourne true si l'adresse (ou le changement d'adresse) est confirmee.
+     */
+    public static function verifyEmailToken(string $token): bool
+    {
+        if (!ctype_xdigit($token) || strlen($token) !== 64) {
+            return false;
+        }
+
+        $db   = Flight::db();
+        $stmt = $db->prepare("SELECT id, user_id, type, new_email FROM email_verification_tokens WHERE token_hash = ? AND expires_at > datetime('now')");
+        $stmt->execute([hash('sha256', $token)]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return false;
+        }
+
+        $db->beginTransaction();
+        try {
+            if ($row['type'] === 'email_change' && $row['new_email']) {
+                $newEmail = strtolower(trim($row['new_email']));
+                $db->prepare("UPDATE users SET email = ?, email_verified_at = datetime('now') WHERE id = ?")
+                   ->execute([$newEmail, $row['user_id']]);
+                $db->prepare('UPDATE participants SET email = ? WHERE user_id = ?')
+                   ->execute([$newEmail, $row['user_id']]);
+            } else {
+                $db->prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?")
+                   ->execute([$row['user_id']]);
+            }
+            $db->prepare('DELETE FROM email_verification_tokens WHERE id = ?')->execute([$row['id']]);
+            $db->commit();
+        } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            // Nouvelle adresse deja prise entre-temps : on refuse le changement
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+
+        return true;
     }
 
     private static function findResetRow(string $token): ?array
