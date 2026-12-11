@@ -84,8 +84,8 @@ composer install
 php database/init.php --reset
 
 # Option B : SQL direct
-sqlite3 database.sqlite < schema.sql
-sqlite3 database.sqlite < seed.sql
+sqlite3 app/database.sqlite < schema.sql
+sqlite3 app/database.sqlite < seed.sql
 ```
 
 ### 4. Lancer le serveur de développement
