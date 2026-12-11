@@ -67,6 +67,17 @@ CREATE INDEX IF NOT EXISTS idx_attempts_email ON login_attempts(email, date_crea
 CREATE INDEX IF NOT EXISTS idx_attempts_ip ON login_attempts(ip_address, date_creation);
 CREATE INDEX IF NOT EXISTS idx_resets_user ON password_resets(user_id);
 
+-- Limitation des demandes de reinitialisation du mot de passe
+CREATE TABLE IF NOT EXISTS password_reset_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE,
+    ip_address TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_reset_attempts_email ON password_reset_attempts(email, date_creation);
+CREATE INDEX IF NOT EXISTS idx_reset_attempts_ip ON password_reset_attempts(ip_address, date_creation);
+
 -- ============================================
 -- 2. TABLES ÉVÉNEMENTS (events, inscriptions, paiements)
 -- ============================================
