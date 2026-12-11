@@ -233,4 +233,36 @@ class StatsRepository
         
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /**
+     * Récupérer les événements avec un taux de remplissage élevé (places restantes faibles)
+     * Seuil par défaut : ≤20% de places restantes (soit ≥80% rempli)
+     *
+     * @param int $thresholdPercent Seuil de places restantes en % (défaut 20 = 80% rempli)
+     * @return array Liste d'événements avec : id, titre, date_debut, lieu, capacite, places_restantes, taux_remplissage
+     */
+    public function getLowCapacityEvents(int $thresholdPercent = 20): array
+    {
+        $sql = "SELECT e.id, e.titre, e.date_debut, e.lieu, e.capacite,
+                       e.capacite - COUNT(r.id) as places_restantes,
+                       CASE
+                           WHEN e.capacite > 0 THEN ROUND(COUNT(r.id) * 100.0 / e.capacite, 1)
+                           ELSE 0
+                       END as taux_remplissage
+                FROM events e
+                LEFT JOIN registrations r ON r.event_id = e.id AND r.statut != 'annulee'
+                WHERE e.statut = 'publie'
+                  AND e.deleted_at IS NULL
+                  AND e.date_debut >= date('now')
+                  AND e.capacite > 0
+                GROUP BY e.id, e.titre, e.date_debut, e.lieu, e.capacite
+                HAVING places_restantes * 100.0 / e.capacite <= :threshold
+                ORDER BY taux_remplissage DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':threshold', $thresholdPercent, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
