@@ -72,3 +72,16 @@ CREATE TABLE IF NOT EXISTS password_reset_attempts (
 
 CREATE INDEX IF NOT EXISTS idx_reset_attempts_email ON password_reset_attempts(email, date_creation);
 CREATE INDEX IF NOT EXISTS idx_reset_attempts_ip ON password_reset_attempts(ip_address, date_creation);
+
+-- Jetons de verification d'adresse e-mail (inscription et changement d'adresse)
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    type TEXT NOT NULL DEFAULT 'verify' CHECK (type IN ('verify','email_change')),
+    new_email TEXT,
+    expires_at TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_verification_tokens(user_id);
