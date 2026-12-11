@@ -54,7 +54,17 @@ class EventRepository
             $sql .= " AND e.date_debut <= :date_to";
             $params[':date_to'] = $filters['date_to'];
         }
-        
+
+        // Filtre low-capacity : événements avec ≤20% places restantes (≥80% remplis)
+        if (!empty($filters['filter']) && $filters['filter'] === 'low-capacity') {
+            $sql .= " AND e.capacite > 0
+                      AND e.statut = 'publie'
+                      AND (
+                          SELECT COUNT(*) FROM registrations r
+                          WHERE r.event_id = e.id AND r.statut != 'annulee'
+                      ) * 100.0 / e.capacite >= 80";
+        }
+
         $sql .= " ORDER BY e.$sortBy $sortOrder LIMIT :limit OFFSET :offset";
         
         $stmt = $this->db->prepare($sql);
@@ -99,7 +109,17 @@ class EventRepository
             $sql .= " AND e.date_debut <= :date_to";
             $params[':date_to'] = $filters['date_to'];
         }
-        
+
+        // Filtre low-capacity : événements avec ≤20% places restantes (≥80% remplis)
+        if (!empty($filters['filter']) && $filters['filter'] === 'low-capacity') {
+            $sql .= " AND e.capacite > 0
+                      AND e.statut = 'publie'
+                      AND (
+                          SELECT COUNT(*) FROM registrations r
+                          WHERE r.event_id = e.id AND r.statut != 'annulee'
+                      ) * 100.0 / e.capacite >= 80";
+        }
+
         $stmt = $this->db->prepare($sql);
         
         foreach ($params as $key => $value) {

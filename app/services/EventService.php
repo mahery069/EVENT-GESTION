@@ -103,13 +103,48 @@ class EventService
     }
     
     /**
-     * Restaurer un événement supprimé
+     * Restaurer un événement supprimé (corbeille)
+     *
+     * Règle métier (Option A) : on restaure UNIQUEMENT l'événement.
+     * Les inscriptions liées conservent leur statut actuel (annulee, confirmee, en_attente).
+     * L'organisateur gère ensuite manuellement les inscriptions si besoin.
+     *
+     * @param int $eventId ID de l'événement à restaurer
+     * @return array ['success' => bool, 'message' => string] ou ['success' => false, 'error' => string]
      */
-    public function restore(int $eventId): bool
+    public function restore(int $eventId): array
     {
-        $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([':id' => $eventId]);
+        try {
+            $this->db->beginTransaction();
+
+            // Vérifier que l'événement existe ET est en corbeille
+            $checkSql = "SELECT id FROM events WHERE id = :id AND deleted_at IS NOT NULL";
+            $checkStmt = $this->db->prepare($checkSql);
+            $checkStmt->execute([':id' => $eventId]);
+
+            if (!$checkStmt->fetch(\PDO::FETCH_ASSOC)) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Événement introuvable ou pas dans la corbeille'];
+            }
+
+            // Option A : restaurer l'événement seul, sans toucher aux inscriptions
+            $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':id' => $eventId]);
+
+            if ($stmt->rowCount() === 0) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Aucune ligne modifiée : événement déjà restauré ou introuvable'];
+            }
+
+            $this->db->commit();
+
+            return ['success' => true, 'message' => 'Événement restauré avec succès'];
+
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            return ['success' => false, 'error' => 'Erreur lors de la restauration : ' . $e->getMessage()];
+        }
     }
     
     /**

@@ -38,11 +38,11 @@ class TrashController
     {
         $result = $this->eventService->restore($id);
 
-        if ($result) {
+        if ($result['success']) {
             AuditService::logAction('restore', 'event', $id, ['mode' => 'corbeille']);
             $this->app->redirect('/trash');
         } else {
-            $this->app->halt(500, 'Erreur lors de la restauration');
+            $this->app->halt(500, $result['error']);
         }
     }
     
