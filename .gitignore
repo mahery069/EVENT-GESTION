@@ -9,3 +9,14 @@ avancement/Avancement_binome_niveau3_partie1.md
 avancement/Flightphp-Avancement-20260712.md
 avancement/Flightphp-Avancement-20261208.md
 avancement/TODO_repartition_niveau3_partie1.md
+app/log/error.log
+app/log/error.log
+app/log/error.log
+*.log
+app/controllers/TrashController.php
+app/controllers/TrashController.php
+/app/log
+app/controllers/TrashController.php
+app/log/error.log
+*.log
+app/log/error.log

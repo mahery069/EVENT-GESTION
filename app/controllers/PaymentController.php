@@ -25,8 +25,9 @@ class PaymentController
     /**
      * Afficher l'historique des paiements d'une inscription
      */
-    public function index(int $registrationId)
+    public function index(string $registrationId)
     {
+        $registrationId = (int) $registrationId;
         $userId = $_SESSION['user_id'] ?? null;
         
         if (!$userId) {
@@ -71,8 +72,9 @@ class PaymentController
     /**
      * Afficher le formulaire de paiement
      */
-    public function create(int $registrationId)
+    public function create(string $registrationId)
     {
+        $registrationId = (int) $registrationId;
         $userId = $_SESSION['user_id'] ?? null;
 
         if (!$userId) {
@@ -125,8 +127,9 @@ class PaymentController
     /**
      * Enregistrer un paiement
      */
-    public function store(int $registrationId)
+    public function store(string $registrationId)
     {
+        $registrationId = (int) $registrationId;
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
 

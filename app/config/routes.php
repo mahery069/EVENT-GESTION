@@ -28,10 +28,13 @@ Flight::route('POST /forgot-password', [AuthController::class, 'forgot']);
 Flight::route('GET /reset-password/@token',  [AuthController::class, 'showReset']);
 Flight::route('POST /reset-password/@token', [AuthController::class, 'reset']);
 
+Flight::route('GET /verify-email/@token', [AuthController::class, 'verifyEmail']);
+
 Flight::group('/profile', function (Router $router) {
     $router->get('', [ProfileController::class, 'showProfile']);
     $router->post('', [ProfileController::class, 'updateProfile']);
     $router->post('/password', [ProfileController::class, 'changePassword']);
+    $router->post('/resend-verification', [AuthController::class, 'resendVerification']);
 }, [AuthMiddleware::class]);
 
 Flight::group('/participants', function (Router $router) {
@@ -47,6 +50,7 @@ Flight::group('/participants', function (Router $router) {
 
 Flight::group('/admin', function (Router $router) {
     $router->get('/users', [AdminController::class, 'listUsers']);
+    $router->get('/journal', [AdminController::class, 'journal']);
     $router->post('/users/@id:[0-9]+/role', [AdminController::class, 'updateUserRole']);
     $router->post('/users/@id:[0-9]+/disable', [AdminController::class, 'disableUser']);
 

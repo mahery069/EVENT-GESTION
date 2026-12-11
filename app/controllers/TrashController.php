@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use flight\Engine;
+use app\services\AuditService;
 use app\services\EventService;
 use app\helpers\PageRenderer;
 
@@ -36,8 +37,9 @@ class TrashController
     public function restore(int $id)
     {
         $result = $this->eventService->restore($id);
-        
+
         if ($result) {
+            AuditService::logAction('restore', 'event', $id, ['mode' => 'corbeille']);
             $this->app->redirect('/trash');
         } else {
             $this->app->halt(500, 'Erreur lors de la restauration');
@@ -52,6 +54,7 @@ class TrashController
         $result = $this->eventService->forceDelete($id);
         
         if ($result['success']) {
+            AuditService::logAction('purge', 'event', $id, ['mode' => 'definitive']);
             $this->app->redirect('/trash');
         } else {
             $this->app->halt(400, $result['error']);

@@ -40,6 +40,11 @@ class ProfileController
             return;
         }
 
+        if (!empty($result['email_change_pending'])) {
+            Flight::redirect('/profile?email_en_attente=1');
+            return;
+        }
+
         Flight::redirect('/profile?modifie=1');
     }
 
@@ -89,6 +94,12 @@ class ProfileController
     {
         if (isset($_GET['modifie'])) {
             return 'Votre profil a ete modifie.';
+        }
+        if (isset($_GET['email_en_attente'])) {
+            return 'Nouvelle adresse enregistree : verifiez-la via le lien envoye.';
+        }
+        if (isset($_GET['verification'])) {
+            return 'Lien de verification renvoye a votre adresse e-mail.';
         }
         if (isset($_GET['mot_de_passe'])) {
             return 'Votre mot de passe a ete modifie.';
