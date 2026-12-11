@@ -140,6 +140,19 @@ class AuthController
         Flight::redirect($ok ? '/login?verifie=1' : '/login?verif_invalide=1');
     }
 
+    /** Renvoi du lien de verification (utilisateur connecte). */
+    public function resendVerification(): void
+    {
+        $this->checkCsrf();
+
+        $userId = Session::currentUser()['id'] ?? null;
+        if ($userId !== null) {
+            AuthService::sendVerificationEmail($userId); // ignore si deja verifie
+        }
+
+        Flight::redirect('/profile?verification=renvoye');
+    }
+
     /* ---------- Utilitaires ---------- */
 
     private function checkCsrf(): void

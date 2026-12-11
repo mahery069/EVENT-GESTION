@@ -119,8 +119,9 @@ class RegistrationController
     /**
      * Inscrire un participant à un événement
      */
-    public function store(int $id)
+    public function store(string $id)
     {
+        $id = (int) $id;
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
 
@@ -184,8 +185,9 @@ class RegistrationController
     /**
      * Annuler une inscription
      */
-    public function cancel(int $id)
+    public function cancel(string $id)
     {
+        $id = (int) $id;
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
 

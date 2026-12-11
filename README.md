@@ -11,7 +11,11 @@
 - Inscription / Connexion / Déconnexion
 - Mot de passe haché (bcrypt via `password_hash`)
 - Limitation des tentatives de connexion
-- Mot de passe oublié / réinitialisation par email (jeton sécurisé)
+- Mot de passe oublié / réinitialisation par email (jeton sécurisé, usage unique, 1 h)
+- Limite des demandes de réinitialisation (3/h par e-mail, 10/h par IP)
+- Vérification de l'adresse e-mail (lien 24 h, renvoi, usage unique)
+- Changement d'adresse e-mail avec double vérification (ancienne adresse active jusqu'au clic)
+- Inscription et paiement bloqués tant que l'e-mail n'est pas vérifié
 - 5 rôles : **Visiteur**, **Participant**, **Organisateur**, **Responsable**, **Administrateur**
 - Protection des routes par middleware (Auth + Role)
 
@@ -37,6 +41,7 @@
 ### ⚙️ Administration (Admin)
 - Gestion comptes : changement rôle, activation/désactivation
 - Gestion catégories : CRUD complet
+- Journal des actions sensibles (`/admin/journal`) : pagination + filtres action/utilisateur/date
 
 ### 👤 Profil utilisateur
 - Modification nom / email
@@ -97,13 +102,25 @@ http://localhost:8000
 
 | Rôle | Email | Mot de passe |
 |------|-------|--------------|
-| **Participant** | participant@demo.mg | `Demo1234!` |
-| **Participant 2** | participant2@demo.mg | `Demo1234!` |
-| **Organisateur** | organisateur@demo.mg | `Demo1234!` |
+| **Participant** | nyavosedraniaina@gmail.com | `Demo1234!` |
+| **Participant 2** | avoniaina3@gmail.com | `Demo1234!` |
+| **Organisateur** | maheryharison20@gmail.com | `Demo1234!` |
 | **Responsable** | responsable@demo.mg | `Demo1234!` |
 | **Administrateur** | admin@demo.mg | `Demo1234!` |
 
 > Tous les mots de passe sont hashés avec bcrypt (coût 10). La chaîne `Demo1234!` est le clair.
+> Les adresses e-mail des comptes de démonstration sont **pré-vérifiées** (`email_verified_at` renseigné dans `seed.sql`).
+
+---
+
+## 📧 Envoi des e-mails (simulé)
+
+L'application n'envoie **pas de vrais e-mails** en environnement de développement :
+
+- `AuthService::sendMail()` écrit chaque message dans **`app/log/mails.log`** (date, destinataire, sujet, corps) puis tente `mail()`.
+- Les liens contenus dans les e-mails utilisent `app.url` (`http://localhost:8000`, défini dans `app/config/bootstrap.php`).
+- Pour la vérification e-mail et le mot de passe oublié, ouvrez `app/log/mails.log` et copiez le lien `http://localhost:8000/verify-email/...` ou `/reset-password/...` dans le navigateur.
+- En production, configurez un vrai transport (SMTP) à la place de `mail()`.
 
 ---
 
@@ -146,6 +163,8 @@ EVENT-GESTION/
 | POST | `/logout` | Connecté | Déconnexion |
 | GET/POST | `/forgot-password` | Visiteur | Mot de passe oublié |
 | GET/POST | `/reset-password/@token` | Visiteur | Réinitialisation |
+| GET | `/verify-email/@token` | Visiteur | Confirmation d'adresse e-mail |
+| POST | `/profile/resend-verification` | Connecté | Renvoi du lien de vérification |
 | GET | `/events` | Visiteur | Liste événements (recherche, tri, filtres) |
 | GET | `/events/@id` | Visiteur | Détail événement |
 | POST | `/events/@id/register` | Participant | S'inscrire |
@@ -158,6 +177,7 @@ EVENT-GESTION/
 | POST | `/profile/password` | Connecté | Changement MDP |
 | GET/POST | `/admin/users` | Admin | Gestion comptes |
 | GET/POST | `/admin/categories` | Admin | Gestion catégories |
+| GET | `/admin/journal` | Admin | Journal des actions sensibles |
 | GET | `/trash` | Organisateur+ | Corbeille (restaurer/purger) |
 
 ---
@@ -175,9 +195,9 @@ EVENT-GESTION/
 ## 🧪 Tests manuels (scénario démo)
 
 1. **Visiteur** : aller sur `/events`, filtrer par catégorie "Formation", trier par date
-2. **Participant** : se connecter (`participant@demo.mg` / `Demo1234!`), s'inscrire à "Formation Flight PHP" (quantité 1)
+2. **Participant** : se connecter (`nyavosedraniaina@gmail.com` / `Demo1234!`), s'inscrire à "Formation Flight PHP" (quantité 1)
 3. **Participant** : aller sur `/my-registrations`, voir l'inscription, payer le solde
-4. **Organisateur** : se connecter (`organisateur@demo.mg`), créer un événement, le publier
+4. **Organisateur** : se connecter (`maheryharison20@gmail.com`), créer un événement, le publier
 5. **Admin** : se connecter (`admin@demo.mg`), aller sur `/admin/users`, changer un rôle, désactiver un compte
 6. **Responsable** : se connecter (`responsable@demo.mg`), aller sur `/dashboard`, changer la période, basculer graphique par catégorie
 

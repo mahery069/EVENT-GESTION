@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\helpers\Csrf;
+use app\helpers\Pagination;
 use app\helpers\PageRenderer;
 use app\helpers\Session;
 use app\services\AuditService;
@@ -84,6 +85,80 @@ class AdminController
         $db->prepare('UPDATE users SET actif = 0 WHERE id = ?')->execute([$id]);
         AuditService::logAction('disable', 'user', $id, ['field' => 'actif', 'to' => 0]);
         Flight::redirect('/admin/users?desactive=1');
+    }
+
+    /**
+     * Journal des actions sensibles : pagination + filtres action / utilisateur / dates.
+     */
+    public function journal(): void
+    {
+        $perPage = 20;
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+
+        $action   = trim((string) ($_GET['action'] ?? ''));
+        $userId   = (int) ($_GET['user_id'] ?? 0);
+        $dateFrom = trim((string) ($_GET['date_from'] ?? ''));
+        $dateTo   = trim((string) ($_GET['date_to'] ?? ''));
+
+        $where  = '1=1';
+        $params = [];
+        if ($action !== '') {
+            $where .= ' AND a.action = ?';
+            $params[] = $action;
+        }
+        if ($userId > 0) {
+            $where .= ' AND a.user_id = ?';
+            $params[] = $userId;
+        }
+        if ($dateFrom !== '') {
+            $where .= " AND date(a.date_creation) >= ?";
+            $params[] = $dateFrom;
+        }
+        if ($dateTo !== '') {
+            $where .= " AND date(a.date_creation) <= ?";
+            $params[] = $dateTo;
+        }
+
+        $db = Flight::db();
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM audit_logs a WHERE $where");
+        $stmt->execute($params);
+        $total = (int) $stmt->fetchColumn();
+
+        $pagination = Pagination::paginate($total, $page, $perPage);
+
+        $sql = "SELECT a.*, u.nom AS user_nom, u.email AS user_email
+                FROM audit_logs a
+                LEFT JOIN users u ON u.id = a.user_id
+                WHERE $where
+                ORDER BY a.date_creation DESC, a.id DESC
+                LIMIT ? OFFSET ?";
+        $stmt = $db->prepare($sql);
+        $i = 1;
+        foreach ($params as $value) {
+            $stmt->bindValue($i++, $value);
+        }
+        $stmt->bindValue($i++, $perPage, PDO::PARAM_INT);
+        $stmt->bindValue($i++, $pagination['offset'], PDO::PARAM_INT);
+        $stmt->execute();
+        $entries = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $filters = array_filter([
+            'action'    => $action,
+            'user_id'   => $userId > 0 ? $userId : null,
+            'date_from' => $dateFrom,
+            'date_to'   => $dateTo,
+        ], fn($v) => $v !== null && $v !== '');
+
+        PageRenderer::render('admin/journal', [
+            'title'      => 'Journal des actions',
+            'entries'    => $entries,
+            'pagination' => $pagination,
+            'links'      => Pagination::generateLinks($pagination, '/admin/journal', $filters),
+            'actions'    => $db->query('SELECT DISTINCT action FROM audit_logs ORDER BY action')->fetchAll(PDO::FETCH_COLUMN),
+            'users'      => $db->query('SELECT id, nom FROM users ORDER BY nom')->fetchAll(PDO::FETCH_ASSOC),
+            'filters'    => $filters,
+        ]);
     }
 
     private function renderUsers(?string $error = null): void
