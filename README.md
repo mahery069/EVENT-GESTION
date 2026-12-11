@@ -16,6 +16,8 @@
 - Vérification de l'adresse e-mail (lien 24 h, renvoi, usage unique)
 - Changement d'adresse e-mail avec double vérification (ancienne adresse active jusqu'au clic)
 - Inscription et paiement bloqués tant que l'e-mail n'est pas vérifié
+- Préférences utilisateur : langue FR/EN et notifications (`/profile`)
+- Détection de perte de connexion : bandeau, saisie conservée, anti-doublon
 - 5 rôles : **Visiteur**, **Participant**, **Organisateur**, **Responsable**, **Administrateur**
 - Protection des routes par middleware (Auth + Role)
 
@@ -124,6 +126,21 @@ L'application n'envoie **pas de vrais e-mails** en environnement de développeme
 
 ---
 
+## 🌐 Préférences et robustesse
+
+- **Langue** : chaque utilisateur choisit `fr` ou `en` dans `/profile` → « Préférences ». La préférence est stockée en base (`user_preferences`) : elle est retrouvée après déconnexion puis connexion depuis un autre navigateur. Les libellés traduits couvrent la navigation et le profil (`app/lang/fr.php`, `app/lang/en.php`).
+- **Notifications** : case à cocher activant/désactivant les notifications (persistée en base).
+- **Perte de connexion** : un bandeau apparaît si le réseau tombe (`navigator.onLine`), avec un bouton « Réessayer ». Les formulaires POST conservent leur saisie dans `sessionStorage` (les mots de passe exclus) et les boutons submit sont désactivés pendant l'envoi pour éviter les doublons. L'unicité métier reste vérifiée côté serveur.
+
+## ⚠️ Fonctions non terminées / limites connues
+
+- Traduction partielle : seuls la navigation, le profil et quelques libellés sont traduits ; le reste des vues reste en français.
+- Les notifications sont enregistrées en base mais aucun canal d'envoi réel n'est branché.
+- Pas de tests automatisés (PHPUnit) : les vérifications sont manuelles.
+- `app/database.sqlite` est créé localement à l'initialisation et n'est pas versionné.
+
+---
+
 ## 📁 Structure du projet
 
 ```
@@ -178,6 +195,7 @@ EVENT-GESTION/
 | GET/POST | `/admin/users` | Admin | Gestion comptes |
 | GET/POST | `/admin/categories` | Admin | Gestion catégories |
 | GET | `/admin/journal` | Admin | Journal des actions sensibles |
+| POST | `/profile/preferences` | Connecté | Langue + notifications |
 | GET | `/trash` | Organisateur+ | Corbeille (restaurer/purger) |
 
 ---
