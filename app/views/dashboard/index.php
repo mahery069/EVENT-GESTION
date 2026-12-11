@@ -1,47 +1,51 @@
-<div>
-    <h1>Tableau de bord</h1>
+<div class="card">
+    <h1 class="card-title">Tableau de bord</h1>
     
-    <form method="GET" action="/dashboard">
-        <label>
-            Du :
-            <input type="date" name="date_from" value="<?= htmlspecialchars($date_from ?? '', ENT_QUOTES, 'UTF-8') ?>">
-        </label>
-        <label>
-            Au :
-            <input type="date" name="date_to" value="<?= htmlspecialchars($date_to ?? '', ENT_QUOTES, 'UTF-8') ?>">
-        </label>
-        <button type="submit">Filtrer</button>
+    <form method="GET" action="/dashboard" class="form-group">
+        <div class="d-flex gap-m flex-wrap">
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Du :</label>
+                <input type="date" name="date_from" value="<?= htmlspecialchars($date_from ?? '', ENT_QUOTES, 'UTF-8') ?>" class="form-input">
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Au :</label>
+                <input type="date" name="date_to" value="<?= htmlspecialchars($date_to ?? '', ENT_QUOTES, 'UTF-8') ?>" class="form-input">
+            </div>
+            <div class="d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filtrer</button>
+            </div>
+        </div>
     </form>
     
-    <div>
-        <div>
-            <h2>Événements à venir</h2>
-            <p><?= htmlspecialchars($upcoming_events, ENT_QUOTES, 'UTF-8') ?></p>
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-card-value"><?= htmlspecialchars($upcoming_events, ENT_QUOTES, 'UTF-8') ?></div>
+            <div class="stat-card-label">Événements à venir</div>
         </div>
         
-        <div>
-            <h2>Inscriptions</h2>
-            <p><?= htmlspecialchars($registrations, ENT_QUOTES, 'UTF-8') ?></p>
+        <div class="stat-card">
+            <div class="stat-card-value"><?= htmlspecialchars($registrations, ENT_QUOTES, 'UTF-8') ?></div>
+            <div class="stat-card-label">Inscriptions</div>
         </div>
         
-        <div>
-            <h2>Taux de remplissage</h2>
-            <p><?= number_format($fill_rate, 1, ',', ' ') ?>%</p>
+        <div class="stat-card">
+            <div class="stat-card-value"><?= number_format($fill_rate, 1, ',', ' ') ?>%</div>
+            <div class="stat-card-label">Taux de remplissage</div>
         </div>
         
-        <div>
-            <h2>Montants encaissés</h2>
-            <p><?= number_format($paid_payments, 0, ',', ' ') ?> Ar</p>
+        <div class="stat-card">
+            <div class="stat-card-value"><?= number_format($paid_payments, 0, ',', ' ') ?></div>
+            <div class="stat-card-label">Montants encaissés (Ar)</div>
         </div>
         
-        <div>
-            <h2>Montants en attente</h2>
-            <p><?= number_format($pending_payments, 0, ',', ' ') ?> Ar</p>
+        <div class="stat-card">
+            <div class="stat-card-value"><?= number_format($pending_payments, 0, ',', ' ') ?></div>
+            <div class="stat-card-label">Montants en attente (Ar)</div>
         </div>
     </div>
     
-    <div>
-        <canvas id="registrationsChart"></canvas>
+    <div class="chart-container">
+        <canvas id="registrationsChart" style="width: 100%; height: auto;"></canvas>
     </div>
 </div>
 
@@ -72,8 +76,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     datasets: [{
                         label: 'Inscriptions',
                         data: values,
-                        borderColor: 'rgb(75, 192, 192)',
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: '#C2185B',
+                        backgroundColor: 'rgba(194, 24, 91, 0.2)',
                         tension: 0.1
                     }]
                 },

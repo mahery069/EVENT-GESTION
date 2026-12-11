@@ -82,13 +82,13 @@ class RegistrationService
             }
             
             $this->db->commit();
-            
+
             return [
                 'success' => true,
                 'registration_id' => $registrationId,
                 'total' => $total,
             ];
-            
+
         } catch (\Exception $e) {
             $this->db->rollBack();
             return [

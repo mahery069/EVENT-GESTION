@@ -8,6 +8,7 @@ use app\repositories\EventRepository;
 use app\services\RegistrationService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
+use app\helpers\PageRenderer;
 
 class RegistrationController
 {
@@ -30,23 +31,26 @@ class RegistrationController
     public function index()
     {
         $request = $this->app->request();
-        
+
         $page = max(1, (int) $request->query->page ?? 1);
         $perPage = 10;
         $eventId = $request->query->event_id ?? null;
         $statut = $request->query->statut ?? null;
-        
+
         $filters = array_filter([
             'event_id' => $eventId,
             'statut' => $statut,
         ], fn($v) => $v !== null && $v !== '');
-        
+
         $registrations = $this->registrationRepository->findPaginated($filters, $page, $perPage);
         $total = $this->registrationRepository->countFiltered($filters);
-        
+
         $totalPages = (int) ceil($total / $perPage);
-        
-        $this->app->render('registrations/index', [
+
+        // Récupérer les événements pour le filtre
+        $events = $this->eventRepository->findPaginated([], 1, 1000); // tous les événements
+
+        PageRenderer::render('registrations/index', [
             'title' => 'Inscriptions',
             'registrations' => $registrations,
             'pagination' => [
@@ -56,6 +60,7 @@ class RegistrationController
                 'total_items' => $total,
             ],
             'filters' => $filters,
+            'events' => $events,
         ]);
     }
     
@@ -65,28 +70,40 @@ class RegistrationController
     public function myRegistrations()
     {
         $userId = $_SESSION['user_id'] ?? null;
-        
+
         if (!$userId) {
             $this->app->redirect('/login');
             return;
         }
-        
+
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$participant) {
+            Flash::error('Profil participant introuvable');
+            $this->app->redirect('/profile');
+            return;
+        }
+        $participantId = $participant['id'];
+
         $request = $this->app->request();
-        
+
         $page = max(1, (int) $request->query->page ?? 1);
         $perPage = 10;
         $statut = $request->query->statut ?? null;
-        
+
         $filters = array_filter([
             'statut' => $statut,
         ], fn($v) => $v !== null && $v !== '');
-        
-        $registrations = $this->registrationRepository->findPaginated($filters, $page, $perPage, $userId);
-        $total = $this->registrationRepository->countFiltered($filters, $userId);
-        
+
+        $registrations = $this->registrationRepository->findPaginated($filters, $page, $perPage, $participantId);
+        $total = $this->registrationRepository->countFiltered($filters, $participantId);
+
         $totalPages = (int) ceil($total / $perPage);
-        
-        $this->app->render('registrations/my-registrations', [
+
+        PageRenderer::render('registrations/my-registrations', [
             'title' => 'Mes inscriptions',
             'registrations' => $registrations,
             'pagination' => [
@@ -102,36 +119,48 @@ class RegistrationController
     /**
      * Inscrire un participant à un événement
      */
-    public function store(int $eventId)
+    public function store(int $id)
     {
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
-        
+
         if (!$userId) {
             $this->app->redirect('/login');
             return;
         }
-        
-        // Vérifier le jeton CSRF
-        if (!Csrf::verifyToken($request->data->csrf_token ?? '')) {
-            Flash::error('Erreur de sécurité : jeton invalide');
-            $this->app->redirect('/events/' . $eventId);
+
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$participant) {
+            Flash::error('Profil participant introuvable');
+            $this->app->redirect('/profile');
             return;
         }
-        
+        $participantId = $participant['id'];
+
+        // Vérifier le jeton CSRF
+        if (!Csrf::verifyCsrf()) {
+            Flash::error('Erreur de sécurité : jeton invalide');
+            $this->app->redirect('/events/' . $id);
+            return;
+        }
+
         // Récupérer les données du formulaire
         $typeBillet = $request->data->type_billet ?? 'standard';
         $quantite = max(1, (int) ($request->data->quantite ?? 1));
-        
+
         // Récupérer l'événement pour le prix
-        $event = $this->eventRepository->find($eventId);
-        
+        $event = $this->eventRepository->find($id);
+
         if (!$event) {
             Flash::error('Événement non trouvé');
             $this->app->redirect('/events');
             return;
         }
-        
+
         $lines = [
             [
                 'type_billet' => $typeBillet,
@@ -139,60 +168,72 @@ class RegistrationController
                 'prix_unitaire' => $event['prix'],
             ],
         ];
-        
+
         // Inscrire le participant
-        $result = $this->registrationService->registerToEvent($userId, $eventId, $lines);
-        
+        $result = $this->registrationService->registerToEvent($participantId, $id, $lines);
+
         if ($result['success']) {
             Flash::success('Inscription réussie !');
             $this->app->redirect('/my-registrations');
         } else {
             Flash::error($result['error']);
-            $this->app->redirect('/events/' . $eventId);
+            $this->app->redirect('/events/' . $id);
         }
     }
-    
+
     /**
      * Annuler une inscription
      */
-    public function cancel(int $eventId)
+    public function cancel(int $id)
     {
         $request = $this->app->request();
         $userId = $_SESSION['user_id'] ?? null;
-        
+
         if (!$userId) {
             $this->app->redirect('/login');
             return;
         }
-        
+
+        // Récupérer le participant_id depuis le user_id
+        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
+        $stmt->execute([':user_id' => $userId]);
+        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$participant) {
+            Flash::error('Profil participant introuvable');
+            $this->app->redirect('/profile');
+            return;
+        }
+        $participantId = $participant['id'];
+
         // Vérifier le jeton CSRF
-        if (!Csrf::verifyToken($request->data->csrf_token ?? '')) {
+        if (!Csrf::verifyCsrf()) {
             Flash::error('Erreur de sécurité : jeton invalide');
             $this->app->redirect('/my-registrations');
             return;
         }
-        
+
         // Trouver l'inscription
-        $sql = "SELECT id FROM registrations WHERE participant_id = :user_id AND event_id = :event_id AND statut != 'annulee'";
+        $sql = "SELECT id FROM registrations WHERE participant_id = :participant_id AND event_id = :event_id AND statut != 'annulee'";
         $stmt = $this->app->db()->prepare($sql);
-        $stmt->execute([':user_id' => $userId, ':event_id' => $eventId]);
+        $stmt->execute([':participant_id' => $participantId, ':event_id' => $id]);
         $registration = $stmt->fetch(\PDO::FETCH_ASSOC);
-        
+
         if (!$registration) {
             Flash::error('Inscription non trouvée');
             $this->app->redirect('/my-registrations');
             return;
         }
-        
+
         // Annuler l'inscription
-        $result = $this->registrationService->cancelRegistration($registration['id'], $userId);
-        
+        $result = $this->registrationService->cancelRegistration($registration['id'], $participantId);
+
         if ($result) {
             Flash::success('Inscription annulée avec succès');
         } else {
             Flash::error('Erreur lors de l\'annulation');
         }
-        
+
         $this->app->redirect('/my-registrations');
     }
 }

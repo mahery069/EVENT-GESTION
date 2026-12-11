@@ -7,6 +7,7 @@ use app\repositories\EventRepository;
 use app\services\AuditService;
 use app\services\NotificationService;
 use app\validators\EventValidator;
+use app\helpers\PageRenderer;
 
 class EventController
 {
@@ -44,7 +45,7 @@ class EventController
         
         $totalPages = (int) ceil($total / $perPage);
         
-        $this->app->render('events/list', [
+        PageRenderer::render('events/list', [
             'title' => 'Événements',
             'events' => $events,
             'categories' => $categories,
@@ -66,27 +67,29 @@ class EventController
     {
         $id = (int) $id;
         $event = $this->eventRepository->findWithRelations($id);
-        
+
         if (!$event) {
             $this->app->notFound();
             return;
         }
-        
-        $this->app->render('events/show', [
+
+        PageRenderer::render('events/show', [
             'title' => $event['titre'],
             'event' => $event,
+            'csrf_token' => \app\helpers\Csrf::csrfToken(),
         ]);
     }
     
     public function create()
     {
         $categories = $this->eventRepository->getAllCategories();
-        
-        $this->app->render('events/form', [
+
+        PageRenderer::render('events/form', [
             'title' => 'Créer un événement',
             'categories' => $categories,
             'event' => null,
             'errors' => [],
+            'action' => '/events',
         ]);
     }
     
@@ -100,12 +103,13 @@ class EventController
         
         if (!empty($errors)) {
             $categories = $this->eventRepository->getAllCategories();
-            
-            $this->app->render('events/form', [
+
+            PageRenderer::render('events/form', [
                 'title' => 'Créer un événement',
                 'categories' => $categories,
                 'event' => $data,
                 'errors' => $errors,
+                'action' => '/events',
             ]);
             return;
         }
@@ -129,11 +133,12 @@ class EventController
         
         $categories = $this->eventRepository->getAllCategories();
         
-        $this->app->render('events/form', [
+        PageRenderer::render('events/form', [
             'title' => 'Modifier l\'événement',
             'categories' => $categories,
             'event' => $event,
             'errors' => [],
+            'action' => '/events/' . $id,
         ]);
     }
     
@@ -154,12 +159,13 @@ class EventController
         
         if (!empty($errors)) {
             $categories = $this->eventRepository->getAllCategories();
-            
-            $this->app->render('events/form', [
+
+            PageRenderer::render('events/form', [
                 'title' => 'Modifier l\'événement',
                 'categories' => $categories,
                 'event' => $data,
                 'errors' => $errors,
+                'action' => '/events/' . $id,
             ]);
             return;
         }

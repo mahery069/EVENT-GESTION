@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use flight\Engine;
 use app\services\EventService;
+use app\helpers\PageRenderer;
 
 class TrashController
 {
@@ -23,7 +24,7 @@ class TrashController
     {
         $trashedEvents = $this->eventService->listTrashed();
         
-        $this->app->render('trash/index', [
+        PageRenderer::render('trash/index', [
             'title' => 'Corbeille',
             'trashed_events' => $trashedEvents,
         ]);

@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use flight\Engine;
 use app\repositories\StatsRepository;
+use app\helpers\PageRenderer;
 
 class DashboardController
 {
@@ -33,7 +34,7 @@ class DashboardController
         $paidPayments = $this->statsRepository->sumPaidPayments($dateFrom, $dateTo);
         $pendingPayments = $this->statsRepository->sumPendingPayments($dateFrom, $dateTo);
         
-        $this->app->render('dashboard/index', [
+        PageRenderer::render('dashboard/index', [
             'title' => 'Tableau de bord',
             'upcoming_events' => $upcomingEvents,
             'registrations' => $registrations,

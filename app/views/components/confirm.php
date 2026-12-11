@@ -19,7 +19,9 @@
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="confirmed" value="1">
         
-        <button type="submit">Confirmer la suppression</button>
-        <a href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>">Annuler</a>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+            <a href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline">Annuler</a>
+        </div>
     </form>
 </div>

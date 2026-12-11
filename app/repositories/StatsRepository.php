@@ -49,12 +49,12 @@ class StatsRepository
         $params = [];
         
         if ($dateFrom) {
-            $sql .= " AND date_inscription >= :date_from";
+            $sql .= " AND date_creation >= :date_from";
             $params[':date_from'] = $dateFrom;
         }
         
         if ($dateTo) {
-            $sql .= " AND date_inscription <= :date_to";
+            $sql .= " AND date_creation <= :date_to";
             $params[':date_to'] = $dateTo;
         }
         
@@ -175,18 +175,18 @@ class StatsRepository
             default => '%Y-%m',
         };
         
-        $sql = "SELECT strftime(:date_format, date_inscription) as period, COUNT(*) as count 
+        $sql = "SELECT strftime(:date_format, date_creation) as period, COUNT(*) as count 
                 FROM registrations 
                 WHERE statut != 'annulee'";
         $params = [':date_format' => $dateFormat];
         
         if ($dateFrom) {
-            $sql .= " AND date_inscription >= :date_from";
+            $sql .= " AND date_creation >= :date_from";
             $params[':date_from'] = $dateFrom;
         }
         
         if ($dateTo) {
-            $sql .= " AND date_inscription <= :date_to";
+            $sql .= " AND date_creation <= :date_to";
             $params[':date_to'] = $dateTo;
         }
         
