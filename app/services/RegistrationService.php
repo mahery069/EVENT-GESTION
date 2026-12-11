@@ -117,10 +117,82 @@ class RegistrationService
      */
     public function cancelRegistration(int $registrationId, int $participantId): bool
     {
-        $stmt = $this->db->prepare("UPDATE registrations SET statut = 'annulee' WHERE id = :id AND participant_id = :participant_id");
-        return $stmt->execute([
-            ':id' => $registrationId,
-            ':participant_id' => $participantId,
-        ]);
+        return $this->changeStatus($registrationId, 'annulee', $participantId, 'Annulation par le participant');
+    }
+
+    /**
+     * Change le statut d'une inscription et enregistre l'historique
+     * Transaction atomique : UPDATE registrations + INSERT registration_status_history
+     *
+     * @param int $registrationId ID de l'inscription
+     * @param string $newStatus Nouveau statut (en_attente, confirmee, annulee)
+     * @param int|null $userId ID de l'utilisateur qui fait le changement (peut être null pour système)
+     * @param string|null $reason Raison du changement
+     * @return bool Succès de l'opération
+     */
+    public function changeStatus(int $registrationId, string $newStatus, ?int $userId = null, ?string $reason = null): bool
+    {
+        // Valider le nouveau statut
+        $validStatuses = ['en_attente', 'confirmee', 'annulee'];
+        if (!in_array($newStatus, $validStatuses, true)) {
+            return false;
+        }
+
+        try {
+            $this->db->beginTransaction();
+
+            // Récupérer le statut actuel
+            $stmt = $this->db->prepare("SELECT statut FROM registrations WHERE id = :id");
+            $stmt->execute([':id' => $registrationId]);
+            $registration = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$registration) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $oldStatus = $registration['statut'];
+
+            // Si même statut, ne rien faire (mais retourner true)
+            if ($oldStatus === $newStatus) {
+                $this->db->commit();
+                return true;
+            }
+
+            // TODO: Validation des transitions autorisées (à faire dans RegistrationPolicy - Étape 2B)
+            // Pour l'instant, on autorise toutes les transitions vers un statut valide
+
+            // Mettre à jour le statut de l'inscription
+            $stmt = $this->db->prepare("UPDATE registrations SET statut = :statut WHERE id = :id");
+            $stmt->execute([
+                ':statut' => $newStatus,
+                ':id' => $registrationId,
+            ]);
+
+            if ($stmt->rowCount() === 0) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // Enregistrer dans l'historique
+            $stmt = $this->db->prepare(
+                "INSERT INTO registration_status_history (registration_id, old_status, new_status, changed_by_user_id, reason)
+                 VALUES (:registration_id, :old_status, :new_status, :changed_by_user_id, :reason)"
+            );
+            $stmt->execute([
+                ':registration_id' => $registrationId,
+                ':old_status' => $oldStatus,
+                ':new_status' => $newStatus,
+                ':changed_by_user_id' => $userId,
+                ':reason' => $reason,
+            ]);
+
+            $this->db->commit();
+            return true;
+
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            return false;
+        }
     }
 }
