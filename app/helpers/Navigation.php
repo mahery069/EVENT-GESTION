@@ -4,38 +4,35 @@ namespace app\helpers;
 
 class Navigation
 {
-    /**
-     * Liens autorises selon le role : [libelle, adresse].
-   
-     */
+    /** Liens autorises selon le role : [cle de traduction, adresse]. */
     private static function links(?string $role): array
     {
-        $links = [['Accueil', '/'], ['Événements', '/events']];
+        $links = [['nav.home', '/'], ['nav.events', '/events']];
 
         switch ($role) {
             case 'participant':
-                $links[] = ['Mes inscriptions', '/registrations'];
-                $links[] = ['Mon profil', '/profile'];
+                $links[] = ['nav.my_registrations', '/registrations'];
+                $links[] = ['nav.my_profile', '/profile'];
                 break;
             case 'organisateur':
-                $links[] = ['Créer un événement', '/events/create'];
-                $links[] = ['Participants', '/participants'];
-                $links[] = ['Tableau de bord', '/dashboard'];
-                $links[] = ['Mon profil', '/profile'];
+                $links[] = ['nav.create_event', '/events/create'];
+                $links[] = ['nav.participants', '/participants'];
+                $links[] = ['nav.dashboard', '/dashboard'];
+                $links[] = ['nav.my_profile', '/profile'];
                 break;
             case 'responsable':
-                $links[] = ['Participants', '/participants'];
-                $links[] = ['Tableau de bord', '/dashboard'];
-                $links[] = ['Mon profil', '/profile'];
+                $links[] = ['nav.participants', '/participants'];
+                $links[] = ['nav.dashboard', '/dashboard'];
+                $links[] = ['nav.my_profile', '/profile'];
                 break;
             case 'administrateur':
-                $links[] = ['Créer un événement', '/events/create'];
-                $links[] = ['Participants', '/participants'];
-                $links[] = ['Tableau de bord', '/dashboard'];
-                $links[] = ['Catégories', '/admin/categories'];
-                $links[] = ['Comptes', '/admin/users'];
-                $links[] = ['Journal', '/admin/journal'];
-                $links[] = ['Mon profil', '/profile'];
+                $links[] = ['nav.create_event', '/events/create'];
+                $links[] = ['nav.participants', '/participants'];
+                $links[] = ['nav.dashboard', '/dashboard'];
+                $links[] = ['nav.categories', '/admin/categories'];
+                $links[] = ['nav.users', '/admin/users'];
+                $links[] = ['nav.journal', '/admin/journal'];
+                $links[] = ['nav.my_profile', '/profile'];
                 break;
         }
 
@@ -49,7 +46,7 @@ class Navigation
         $html = '<nav aria-label="Menu principal"><ul style="display: flex; gap: var(--espace-m); list-style: none; margin: 0; padding: 0;">';
 
         foreach (self::links($user['role'] ?? null) as [$label, $url]) {
-            $html .= '<li><a href="' . e($url) . '" class="btn btn-outline">' . e($label) . '</a></li>';
+            $html .= '<li><a href="' . e($url) . '" class="btn btn-outline">' . e(Lang::t($label)) . '</a></li>';
         }
 
         if ($user) {
@@ -58,9 +55,9 @@ class Navigation
                 . '<span class="badge badge-info" style="font-size: 0.75rem;">' . e(ucfirst($user['role'])) . '</span>'
                 . '</li>'
                 . '<li><form method="post" action="/logout" style="display: inline;">' . Csrf::field()
-                . '<button type="submit" class="btn btn-outline">Se déconnecter</button></form></li>';
+                . '<button type="submit" class="btn btn-outline">' . e(Lang::t('nav.logout')) . '</button></form></li>';
         } else {
-            $html .= '<li><a href="/login" class="btn btn-connexion">Connexion</a></li><li><a href="/register" class="btn btn-primary">Inscription</a></li>';
+            $html .= '<li><a href="/login" class="btn btn-connexion">' . e(Lang::t('nav.login')) . '</a></li><li><a href="/register" class="btn btn-primary">' . e(Lang::t('nav.register')) . '</a></li>';
         }
 
         return $html . '</ul></nav>';
@@ -76,7 +73,7 @@ class Navigation
             return '';
         }
 
-        $html = '<nav aria-label="Fil d\'Ariane" class="breadcrumb"><ol style="display: flex; gap: var(--espace-s); list-style: none; margin: 0; padding: 0;"><li><a href="/">Accueil</a></li>';
+        $html = '<nav aria-label="Fil d\'Ariane" class="breadcrumb"><ol style="display: flex; gap: var(--espace-s); list-style: none; margin: 0; padding: 0;"><li><a href="/">' . e(Lang::t('nav.home')) . '</a></li>';
         $last = count($crumbs) - 1;
         foreach ($crumbs as $i => $crumb) {
             if ($i === $last || empty($crumb['url'])) {
