@@ -47,6 +47,34 @@
     </div>
     <?php endif; ?>
 
+    <!-- Alertes : inscriptions en attente depuis > 7 jours -->
+    <?php if (!empty($pending_registrations_alert)): ?>
+    <div class="alert alert-info mb-l" style="border-left: 4px solid var(--info);">
+        <h3 style="margin: 0 0 var(--espace-m) 0; display: flex; align-items: center; gap: var(--espace-s);">
+            <span>📋</span> Inscriptions en attente depuis plus de 7 jours
+        </h3>
+        <ul style="margin: 0; padding-left: var(--espace-xl);">
+            <?php foreach ($pending_registrations_alert as $reg): ?>
+            <li style="margin-bottom: var(--espace-s);">
+                <strong><?= htmlspecialchars($reg['event_titre'], ENT_QUOTES, 'UTF-8') ?></strong>
+                <span class="badge badge-info" style="margin-left: var(--espace-s);">
+                    <?= (int) $reg['jours_attente'] ?> jours
+                </span>
+                <br>
+                <small class="text-muted">
+                    Participant : <?= htmlspecialchars($reg['participant_email'], ENT_QUOTES, 'UTF-8') ?>
+                    <?= $reg['event_lieu'] ? '· ' . htmlspecialchars($reg['event_lieu'], ENT_QUOTES, 'UTF-8') : '' ?>
+                    · <?= date('d/m/Y', strtotime($reg['event_date'])) ?>
+                </small>
+                <a href="/registrations?filter=pending&event_id=<?= (int) $reg['id'] ?>" class="btn btn-sm btn-outline" style="margin-top: var(--espace-s);">
+                    Voir l'inscription
+                </a>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php endif; ?>
+
     <div class="dashboard-grid">
         <div class="stat-card">
             <div class="stat-card-value"><?= htmlspecialchars($upcoming_events, ENT_QUOTES, 'UTF-8') ?></div>
