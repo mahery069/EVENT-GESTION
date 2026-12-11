@@ -103,9 +103,12 @@ class EventService
     }
     
     /**
-     * Restaurer un événement supprimé
+     * Restaurer un événement supprimé (corbeille)
+     *
+     * @param int $eventId ID de l'événement à restaurer
+     * @return array ['success' => bool, 'message' => string] ou ['success' => false, 'error' => string]
      */
-    public function restore(int $eventId): bool
+    public function restore(int $eventId): array
     {
         $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
         $stmt = $this->db->prepare($sql);
