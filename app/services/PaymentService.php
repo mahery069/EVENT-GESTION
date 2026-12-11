@@ -7,10 +7,12 @@ use PDO;
 class PaymentService
 {
     private PDO $db;
-    
-    public function __construct(PDO $db)
+    private RegistrationService $registrationService;
+
+    public function __construct(PDO $db, RegistrationService $registrationService)
     {
         $this->db = $db;
+        $this->registrationService = $registrationService;
     }
     
     /**
@@ -72,22 +74,15 @@ class PaymentService
     
     /**
      * Met à jour le statut d'une inscription en fonction du montant payé
+     * Utilise RegistrationService::changeStatus() pour assurer la traçabilité
      */
     private function updateRegistrationStatus(int $registrationId, float $paidAmount, float $totalAmount): void
     {
-        $statut = 'en_attente';
-        
         if ($paidAmount >= $totalAmount) {
-            $statut = 'confirmee';
-        } elseif ($paidAmount > 0) {
-            $statut = 'en_attente';
+            // Paiement complet -> confirmé (userId null = système)
+            $this->registrationService->changeStatus($registrationId, 'confirmee', null, 'Paiement complet automatiquement');
         }
-        
-        $stmt = $this->db->prepare("UPDATE registrations SET statut = :statut WHERE id = :id");
-        $stmt->execute([
-            ':statut' => $statut,
-            ':id' => $registrationId,
-        ]);
+        // Si paiement partiel, le statut reste 'en_attente' (pas de changement nécessaire)
     }
     
     /**

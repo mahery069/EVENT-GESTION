@@ -5,6 +5,7 @@ namespace app\controllers;
 use flight\Engine;
 use app\repositories\RegistrationRepository;
 use app\services\PaymentService;
+use app\services\RegistrationService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
 use app\helpers\PageRenderer;
@@ -14,12 +15,13 @@ class PaymentController
     protected Engine $app;
     private RegistrationRepository $registrationRepository;
     private PaymentService $paymentService;
-    
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->registrationRepository = new RegistrationRepository($app->db());
-        $this->paymentService = new PaymentService($app->db());
+        $registrationService = new RegistrationService($app->db());
+        $this->paymentService = new PaymentService($app->db(), $registrationService);
     }
     
     /**
