@@ -97,7 +97,7 @@ class AuthController
         $this->checkCsrf();
 
         $email  = (string) ($_POST['email'] ?? '');
-        $result = AuthService::requestPasswordReset($email);
+        $result = AuthService::requestPasswordReset($email, $_SERVER['REMOTE_ADDR'] ?? '');
 
         PageRenderer::render('auth/forgot', [
             'title' => 'Mot de passe oublie',
