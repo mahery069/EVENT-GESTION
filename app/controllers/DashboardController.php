@@ -37,6 +37,9 @@ class DashboardController
         // Alertes : événements avec places restantes faibles (≤20%)
         $lowCapacityEvents = $this->statsRepository->getLowCapacityEvents(20);
 
+        // Alertes : inscriptions en attente depuis > 7 jours
+        $pendingRegistrationsAlert = $this->statsRepository->getPendingRegistrationsAlert(7);
+
         PageRenderer::render('dashboard/index', [
             'title' => 'Tableau de bord',
             'upcoming_events' => $upcomingEvents,
@@ -47,6 +50,7 @@ class DashboardController
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
             'low_capacity_events' => $lowCapacityEvents,
+            'pending_registrations_alert' => $pendingRegistrationsAlert,
         ]);
     }
     
