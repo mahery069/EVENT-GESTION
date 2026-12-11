@@ -34,6 +34,7 @@ class Navigation
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Catégories', '/admin/categories'];
                 $links[] = ['Comptes', '/admin/users'];
+                $links[] = ['Journal', '/admin/journal'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
         }

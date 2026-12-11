@@ -50,6 +50,7 @@ Flight::group('/participants', function (Router $router) {
 
 Flight::group('/admin', function (Router $router) {
     $router->get('/users', [AdminController::class, 'listUsers']);
+    $router->get('/journal', [AdminController::class, 'journal']);
     $router->post('/users/@id:[0-9]+/role', [AdminController::class, 'updateUserRole']);
     $router->post('/users/@id:[0-9]+/disable', [AdminController::class, 'disableUser']);
 
