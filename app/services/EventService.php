@@ -127,6 +127,11 @@ class EventService
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':id' => $eventId]);
 
+            if ($stmt->rowCount() === 0) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Aucune ligne modifiée : événement déjà restauré ou introuvable'];
+            }
+
             $this->db->commit();
 
             return ['success' => true, 'message' => 'Événement restauré avec succès'];
