@@ -265,4 +265,32 @@ class StatsRepository
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /**
+     * Récupérer les inscriptions en attente depuis plus de X jours
+     * Alerte pour les organisateurs : relancer les participants
+     *
+     * @param int $days Seuil en jours (défaut 7)
+     * @return array Liste d'inscriptions avec : id, event_titre, event_date, participant_email, date_creation, jours_attente
+     */
+    public function getPendingRegistrationsAlert(int $days = 7): array
+    {
+        $sql = "SELECT r.id, e.titre as event_titre, e.date_debut as event_date, e.lieu as event_lieu,
+                       p.email as participant_email, r.date_creation,
+                       CAST((julianday('now') - julianday(r.date_creation)) AS INTEGER) as jours_attente
+                FROM registrations r
+                INNER JOIN events e ON r.event_id = e.id
+                INNER JOIN participants p ON r.participant_id = p.id
+                WHERE r.statut = 'en_attente'
+                  AND e.deleted_at IS NULL
+                  AND e.statut = 'publie'
+                  AND CAST((julianday('now') - julianday(r.date_creation)) AS INTEGER) >= :days
+                ORDER BY jours_attente DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':days', $days, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
