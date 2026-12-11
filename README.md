@@ -84,8 +84,8 @@ composer install
 php database/init.php --reset
 
 # Option B : SQL direct
-sqlite3 database.sqlite < schema.sql
-sqlite3 database.sqlite < seed.sql
+sqlite3 app/database.sqlite < schema.sql
+sqlite3 app/database.sqlite < seed.sql
 ```
 
 ### 4. Lancer le serveur de développement
@@ -137,7 +137,7 @@ L'application n'envoie **pas de vrais e-mails** en environnement de développeme
 - Traduction partielle : seuls la navigation, le profil et quelques libellés sont traduits ; le reste des vues reste en français.
 - Les notifications sont enregistrées en base mais aucun canal d'envoi réel n'est branché.
 - Pas de tests automatisés (PHPUnit) : les vérifications sont manuelles.
-- `app/database.sqlite` est versionné dans le dépôt (à sortir idéalement).
+- `app/database.sqlite` est créé localement à l'initialisation et n'est pas versionné.
 
 ---
 
