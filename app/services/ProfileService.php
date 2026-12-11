@@ -106,6 +106,42 @@ class ProfileService
     }
 
     /**
+     * Preferences de l'utilisateur (langue, notifications).
+     * Retourne les valeurs par defaut si aucune ligne n'existe encore.
+     */
+    public static function getPreferences(int $userId): array
+    {
+        $stmt = Flight::db()->prepare('SELECT langue, notifications FROM user_preferences WHERE user_id = ?');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return ['langue' => 'fr', 'notifications' => 1];
+        }
+        return [
+            'langue' => $row['langue'],
+            'notifications' => (int) $row['notifications'],
+        ];
+    }
+
+    /**
+     * Enregistre les preferences cote serveur (une ligne par utilisateur).
+     * La langue est aussi mise en session pour etre effective immediatement.
+     */
+    public static function savePreferences(int $userId, array $data): void
+    {
+        $langue = ($data['langue'] ?? 'fr') === 'en' ? 'en' : 'fr';
+        $notifications = !empty($data['notifications']) ? 1 : 0;
+
+        Flight::db()->prepare(
+            "INSERT INTO user_preferences (user_id, langue, notifications) VALUES (?, ?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET langue = excluded.langue, notifications = excluded.notifications"
+        )->execute([$userId, $langue, $notifications]);
+
+        $_SESSION['langue'] = $langue;
+    }
+
+    /**
      * Change le mot de passe apres verification de l'ancien et renouvelle la session.
      * Retourne ['ok' => bool, 'errors' => [champ => message]].
      */
