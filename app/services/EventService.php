@@ -113,6 +113,16 @@ class EventService
         try {
             $this->db->beginTransaction();
 
+            // Vérifier que l'événement existe ET est en corbeille
+            $checkSql = "SELECT id FROM events WHERE id = :id AND deleted_at IS NOT NULL";
+            $checkStmt = $this->db->prepare($checkSql);
+            $checkStmt->execute([':id' => $eventId]);
+
+            if (!$checkStmt->fetch(\PDO::FETCH_ASSOC)) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Événement introuvable ou pas dans la corbeille'];
+            }
+
             $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':id' => $eventId]);
