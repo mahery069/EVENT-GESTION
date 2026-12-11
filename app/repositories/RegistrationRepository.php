@@ -143,7 +143,26 @@ class RegistrationRepository
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':event_id', $eventId, PDO::PARAM_INT);
         $stmt->execute();
-        
+
         return (int) $stmt->fetch(PDO::FETCH_ASSOC)['count'];
+    }
+
+    /**
+     * Récupérer l'historique des changements de statut d'une inscription
+     * Ordre chronologique décroissant (plus récent en premier)
+     */
+    public function getStatusHistory(int $registrationId): array
+    {
+        $sql = "SELECT h.*, u.nom as user_nom, u.email as user_email
+                FROM registration_status_history h
+                LEFT JOIN users u ON h.changed_by_user_id = u.id
+                WHERE h.registration_id = :registration_id
+                ORDER BY h.changed_at DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':registration_id', $registrationId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
