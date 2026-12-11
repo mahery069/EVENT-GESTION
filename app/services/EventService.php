@@ -105,6 +105,10 @@ class EventService
     /**
      * Restaurer un événement supprimé (corbeille)
      *
+     * Règle métier (Option A) : on restaure UNIQUEMENT l'événement.
+     * Les inscriptions liées conservent leur statut actuel (annulee, confirmee, en_attente).
+     * L'organisateur gère ensuite manuellement les inscriptions si besoin.
+     *
      * @param int $eventId ID de l'événement à restaurer
      * @return array ['success' => bool, 'message' => string] ou ['success' => false, 'error' => string]
      */
@@ -123,6 +127,7 @@ class EventService
                 return ['success' => false, 'error' => 'Événement introuvable ou pas dans la corbeille'];
             }
 
+            // Option A : restaurer l'événement seul, sans toucher aux inscriptions
             $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':id' => $eventId]);
