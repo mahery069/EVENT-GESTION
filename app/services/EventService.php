@@ -110,9 +110,21 @@ class EventService
      */
     public function restore(int $eventId): array
     {
-        $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([':id' => $eventId]);
+        try {
+            $this->db->beginTransaction();
+
+            $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':id' => $eventId]);
+
+            $this->db->commit();
+
+            return ['success' => true, 'message' => 'Événement restauré avec succès'];
+
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            return ['success' => false, 'error' => 'Erreur lors de la restauration : ' . $e->getMessage()];
+        }
     }
     
     /**
