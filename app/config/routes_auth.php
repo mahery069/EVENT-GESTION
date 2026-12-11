@@ -28,6 +28,8 @@ Flight::route('POST /forgot-password', [AuthController::class, 'forgot']);
 Flight::route('GET /reset-password/@token',  [AuthController::class, 'showReset']);
 Flight::route('POST /reset-password/@token', [AuthController::class, 'reset']);
 
+Flight::route('GET /verify-email/@token', [AuthController::class, 'verifyEmail']);
+
 
 
 
