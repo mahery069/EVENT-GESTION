@@ -23,17 +23,20 @@ class DashboardController
     public function index()
     {
         $request = $this->app->request();
-        
+
         $dateFrom = $request->query->date_from ?? null;
         $dateTo = $request->query->date_to ?? null;
-        
+
         // Indicateurs clés
         $upcomingEvents = $this->statsRepository->countUpcomingEvents($dateFrom, $dateTo);
         $registrations = $this->statsRepository->countRegistrations($dateFrom, $dateTo);
         $fillRate = $this->statsRepository->fillRate($dateFrom, $dateTo);
         $paidPayments = $this->statsRepository->sumPaidPayments($dateFrom, $dateTo);
         $pendingPayments = $this->statsRepository->sumPendingPayments($dateFrom, $dateTo);
-        
+
+        // Alertes : événements avec places restantes faibles (≤20%)
+        $lowCapacityEvents = $this->statsRepository->getLowCapacityEvents(20);
+
         PageRenderer::render('dashboard/index', [
             'title' => 'Tableau de bord',
             'upcoming_events' => $upcomingEvents,
@@ -43,6 +46,7 @@ class DashboardController
             'pending_payments' => $pendingPayments,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
+            'low_capacity_events' => $lowCapacityEvents,
         ]);
     }
     
