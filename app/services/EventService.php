@@ -1,0 +1,129 @@
+<?php
+
+namespace app\services;
+
+use PDO;
+
+class EventService
+{
+    private PDO $db;
+    
+    public function __construct(PDO $db)
+    {
+        $this->db = $db;
+    }
+    
+    /**
+     * Suppression logique d'un événement
+     * Marque l'événement comme annulé ou supprimé au lieu de l'effacer
+     */
+    public function softDelete(int $eventId): bool
+    {
+        $sql = "UPDATE events SET deleted_at = datetime('now'), statut = 'annule' WHERE id = :id AND deleted_at IS NULL";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':id' => $eventId]);
+    }
+    
+    /**
+     * Annule un événement (change le statut mais ne le supprime pas)
+     */
+    public function cancelEvent(int $eventId): bool
+    {
+        $sql = "UPDATE events SET statut = 'annule' WHERE id = :id AND deleted_at IS NULL";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':id' => $eventId]);
+    }
+    
+    /**
+     * Vérifie si un événement a des inscriptions
+     */
+    public function hasRegistrations(int $eventId): bool
+    {
+        $sql = "SELECT COUNT(*) as count FROM registrations WHERE event_id = :event_id AND statut != 'annulee'";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':event_id' => $eventId]);
+        
+        return (int) $stmt->fetch(PDO::FETCH_ASSOC)['count'] > 0;
+    }
+    
+    /**
+     * Vérifie si un événement a des paiements rattachés
+     */
+    public function hasPayments(int $eventId): bool
+    {
+        $sql = "SELECT COUNT(*) as count 
+                FROM payments p 
+                INNER JOIN registrations r ON p.registration_id = r.id 
+                WHERE r.event_id = :event_id AND p.statut = 'valide'";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':event_id' => $eventId]);
+        
+        return (int) $stmt->fetch(PDO::FETCH_ASSOC)['count'] > 0;
+    }
+    
+    /**
+     * Suppression définitive d'un événement (avec vérification des données liées)
+     * Bloque l'effacement définitif s'il a des inscriptions
+     */
+    public function forceDelete(int $eventId): array
+    {
+        try {
+            // Vérifier les inscriptions
+            if ($this->hasRegistrations($eventId)) {
+                return [
+                    'success' => false,
+                    'error' => 'Impossible de supprimer définitivement : l\'événement a des inscriptions actives',
+                ];
+            }
+            
+            // Vérifier les paiements
+            if ($this->hasPayments($eventId)) {
+                return [
+                    'success' => false,
+                    'error' => 'Impossible de supprimer définitivement : l\'événement a des paiements associés',
+                ];
+            }
+            
+            // Suppression définitive
+            $sql = "DELETE FROM events WHERE id = :id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':id' => $eventId]);
+            
+            return [
+                'success' => true,
+                'message' => 'Événement supprimé définitivement',
+            ];
+            
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'error' => 'Erreur lors de la suppression : ' . $e->getMessage(),
+            ];
+        }
+    }
+    
+    /**
+     * Restaurer un événement supprimé
+     */
+    public function restore(int $eventId): bool
+    {
+        $sql = "UPDATE events SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':id' => $eventId]);
+    }
+    
+    /**
+     * Lister les événements supprimés (corbeille)
+     */
+    public function listTrashed(): array
+    {
+        $sql = "SELECT e.*, c.nom as category_nom 
+                FROM events e 
+                LEFT JOIN categories c ON e.category_id = c.id 
+                WHERE e.deleted_at IS NOT NULL 
+                ORDER BY e.deleted_at DESC";
+        $stmt = $this->db->query($sql);
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+}

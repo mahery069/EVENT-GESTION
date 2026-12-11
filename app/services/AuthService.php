@@ -16,7 +16,13 @@ class AuthService
     private const MAX_ECHECS_IP    = 20;   // echecs par adresse IP
     private const FENETRE_MINUTES  = 15;   // duree du comptage et du blocage
 
-    private const RESET_DUREE = '+1 hour'; // validite du lien de reinitialisation
+    private const RESET_DUREE = '+1 hour';     // validite du lien de reinitialisation
+    private const VERIFY_DUREE = '+24 hours';  // validite du lien de verification d'e-mail
+
+    // Limitation des demandes de reinitialisation :
+    private const MAX_RESET_EMAIL = 3;    // demandes par e-mail
+    private const MAX_RESET_IP    = 10;   // demandes par adresse IP
+    private const RESET_FENETRE   = '-1 hour';
 
     /**
      * Cree un compte avec le rôle « participant » et son profil participant.
@@ -174,11 +180,21 @@ class AuthService
     /**
      * Demande de reinitialisation. Reponse identique que l'e-mail existe ou non
      */
-    public static function requestPasswordReset(string $email): array
+    public static function requestPasswordReset(string $email, string $ip = ''): array
     {
         $email = strtolower(trim($email));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['ok' => false, 'error' => 'Adresse e-mail invalide.'];
+        }
+
+        $ip = $ip !== '' ? $ip : ($_SERVER['REMOTE_ADDR'] ?? 'inconnue');
+
+        // On compte chaque demande, meme pour une adresse inconnue
+        self::recordResetAttempt($email, $ip);
+
+        // Au-dela du quota on reponds sans rien envoyer : meme message qu'une demande normale
+        if (self::isResetLimited($email, $ip)) {
+            return ['ok' => true, 'error' => null];
         }
 
         $db   = Flight::db();
@@ -237,6 +253,139 @@ class AuthService
         return ['ok' => true, 'errors' => []];
     }
 
+    /**
+     * Envoie le lien de verification d'adresse e-mail apres l'inscription.
+     * Meme logique que la reinitialisation : jeton aleatoire, seul le haché est stocke.
+     */
+    public static function sendVerificationEmail(int $userId): void
+    {
+        $db   = Flight::db();
+        $stmt = $db->prepare('SELECT id, nom, email, email_verified_at FROM users WHERE id = ? AND actif = 1');
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user || $user['email_verified_at'] !== null) {
+            return; // compte inexistant ou deja verifie : rien a faire
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $hash  = hash('sha256', $token);
+
+        $db->prepare("DELETE FROM email_verification_tokens WHERE user_id = ? AND type = 'verify'")
+           ->execute([$userId]);
+        $db->prepare("INSERT INTO email_verification_tokens (user_id, token_hash, type, expires_at) VALUES (?, ?, 'verify', datetime('now', ?))")
+           ->execute([$userId, $hash, self::VERIFY_DUREE]);
+
+        $lien = rtrim((string) Flight::get('app.url'), '/') . '/verify-email/' . $token;
+        self::sendMail(
+            $user['email'],
+            'Verification de votre adresse e-mail',
+            "Bonjour {$user['nom']},\n\nConfirmez votre adresse e-mail (lien valable 24 heures) :\n$lien\n\n"
+            . "Si vous n'etes pas à l'origine de cette inscription, ignorez ce message."
+        );
+    }
+
+    /**
+     * Verifie un jeton de verification. Jeton a usage unique.
+     * Retourne true si l'adresse (ou le changement d'adresse) est confirmee.
+     */
+    public static function verifyEmailToken(string $token): bool
+    {
+        if (!ctype_xdigit($token) || strlen($token) !== 64) {
+            return false;
+        }
+
+        $db   = Flight::db();
+        $stmt = $db->prepare("SELECT id, user_id, type, new_email FROM email_verification_tokens WHERE token_hash = ? AND expires_at > datetime('now')");
+        $stmt->execute([hash('sha256', $token)]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return false;
+        }
+
+        $db->beginTransaction();
+        try {
+            if ($row['type'] === 'email_change' && $row['new_email']) {
+                $newEmail = strtolower(trim($row['new_email']));
+                $db->prepare("UPDATE users SET email = ?, email_verified_at = datetime('now') WHERE id = ?")
+                   ->execute([$newEmail, $row['user_id']]);
+                $db->prepare('UPDATE participants SET email = ? WHERE user_id = ?')
+                   ->execute([$newEmail, $row['user_id']]);
+            } else {
+                $db->prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?")
+                   ->execute([$row['user_id']]);
+            }
+            $db->prepare('DELETE FROM email_verification_tokens WHERE id = ?')->execute([$row['id']]);
+            $db->commit();
+        } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            // Nouvelle adresse deja prise entre-temps : on refuse le changement
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /** Vrai si l'adresse e-mail du compte est verifiee. */
+    public static function isEmailVerified(int $userId): bool
+    {
+        $stmt = Flight::db()->prepare('SELECT email_verified_at FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $value = $stmt->fetchColumn();
+        return $value !== false && $value !== null;
+    }
+
+    /**
+     * Demande de changement d'adresse e-mail : envoie un lien de confirmation
+     * a la NOUVELLE adresse. L'ancienne reste active tant que le lien n'est pas utilise.
+     * Retourne ['ok' => bool, 'errors' => [champ => message]].
+     */
+    public static function requestEmailChange(int $userId, string $newEmail): array
+    {
+        $newEmail = strtolower(trim($newEmail));
+        if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['ok' => false, 'errors' => ['email' => 'Adresse e-mail invalide.']];
+        }
+
+        $db = Flight::db();
+
+        // La nouvelle adresse ne doit etre prise par aucun autre compte
+        $stmt = $db->prepare('SELECT 1 FROM users WHERE email = ? AND id != ?');
+        $stmt->execute([$newEmail, $userId]);
+        if ($stmt->fetchColumn()) {
+            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+        }
+        $stmt = $db->prepare('SELECT 1 FROM participants WHERE email = ? AND (user_id IS NULL OR user_id != ?)');
+        $stmt->execute([$newEmail, $userId]);
+        if ($stmt->fetchColumn()) {
+            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $hash  = hash('sha256', $token);
+
+        $db->prepare("DELETE FROM email_verification_tokens WHERE user_id = ? AND type = 'email_change'")
+           ->execute([$userId]);
+        $db->prepare("INSERT INTO email_verification_tokens (user_id, token_hash, type, new_email, expires_at) VALUES (?, ?, 'email_change', ?, datetime('now', ?))")
+           ->execute([$userId, $hash, $newEmail, self::VERIFY_DUREE]);
+
+        $lien = rtrim((string) Flight::get('app.url'), '/') . '/verify-email/' . $token;
+        self::sendMail(
+            $newEmail,
+            'Confirmation de votre nouvelle adresse e-mail',
+            "Bonjour,\n\nVous avez demande a remplacer l'adresse e-mail de votre compte EventManager.\n\n"
+            . "Confirmez ce changement (lien valable 24 heures) :\n$lien\n\n"
+            . "Tant que vous ne cliquez pas, votre ancienne adresse reste active.\n"
+            . "Si vous n'etes pas à l'origine de cette demande, ignorez ce message."
+        );
+
+        return ['ok' => true, 'errors' => []];
+    }
+
     private static function findResetRow(string $token): ?array
     {
         if (!ctype_xdigit($token) || strlen($token) !== 64) {
@@ -245,6 +394,31 @@ class AuthService
         $stmt = Flight::db()->prepare("SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > datetime('now')");
         $stmt->execute([hash('sha256', $token)]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Enregistre une demande de reinitialisation pour le quota. */
+    private static function recordResetAttempt(string $email, string $ip): void
+    {
+        $db = Flight::db();
+        $db->prepare('INSERT INTO password_reset_attempts (email, ip_address) VALUES (?, ?)')->execute([$email, $ip]);
+        // Menage : on garde 1 jour d'historique
+        $db->exec("DELETE FROM password_reset_attempts WHERE date_creation < datetime('now', '-1 day')");
+    }
+
+    /** Vrai si le quota de demandes est atteint pour cet e-mail ou cette IP. */
+    private static function isResetLimited(string $email, string $ip): bool
+    {
+        $db = Flight::db();
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM password_reset_attempts WHERE email = ? AND date_creation > datetime('now', ?)");
+        $stmt->execute([$email, self::RESET_FENETRE]);
+        $byEmail = (int) $stmt->fetchColumn();
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM password_reset_attempts WHERE ip_address = ? AND date_creation > datetime('now', ?)");
+        $stmt->execute([$ip, self::RESET_FENETRE]);
+        $byIp = (int) $stmt->fetchColumn();
+
+        return $byEmail > self::MAX_RESET_EMAIL || $byIp > self::MAX_RESET_IP;
     }
 
     /**

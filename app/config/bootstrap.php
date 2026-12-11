@@ -42,6 +42,7 @@ $config = require('config.php');
  * of a services container by registering classes to the Engine class.
  */ 
 require('services.php');
+$app->set('flight.handle_errors', true);
 
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
@@ -53,15 +54,8 @@ $router = $app->router();
  * When someone hits that URL, you point them to a function or method 
  * that will handle the request.
  */
-require('routes_auth.php');
+require('routes.php');
 require('routes_events.php');
-require('notfound.php');
-
-// At this point, your app should have all the instructions it needs and it'll
-// "start" processing everything. This is where the magic happens.
-$app->start();
-
-
 
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
@@ -72,6 +66,35 @@ function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
+
+/* ---------- Erreur globale ---------- */
+// L'utilisateur voit un message générique ; le détail technique va dans app/log/error.log
+Flight::map('error', function (Throwable $e) {
+    error_log(
+        '[' . date('Y-m-d H:i:s') . '] ' . get_class($e) . ' : ' . $e->getMessage()
+        . ' (' . $e->getFile() . ':' . $e->getLine() . ")\n" . $e->getTraceAsString() . "\n\n",
+        3,
+        __DIR__ . '/../log/error.log'
+    );
+
+    try {
+        ob_start();
+        Flight::render('error', [], 'content');
+        Flight::render('layout', ['title' => 'Erreur']);
+        $html = ob_get_clean();
+    } catch (Throwable $t) {
+        if (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        $html = '<h1>Une erreur est survenue</h1><p><a href="/">Retour à l\'accueil</a></p>';
+    }
+
+    Flight::halt(500, $html);
+});
+
+// At this point, your app should have all the instructions it needs and it'll
+// "start" processing everything. This is where the magic happens.
+$app->start();
 /*
  .----..---.  .--.  .----.  .---.     .---. .-. .-.  .--.  .---.    .----. .-. .-..----. .----..-.  .-.
 { {__ {_   _}/ {} \ | {}  }{_   _}   {_   _}| {_} | / {} \{_   _}   | {}  }| { } || {}  }| {}  }\ \/ / 

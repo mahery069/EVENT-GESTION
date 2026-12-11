@@ -8,10 +8,7 @@ class EventRepository
 {
     private PDO $db;
     
-    // Liste blanche des colonnes autorisées pour le tri
     private const ALLOWED_SORT_COLUMNS = ['titre', 'date_debut', 'prix', 'capacite', 'statut'];
-    
-    // Liste des statuts valides
     private const VALID_STATUSES = ['brouillon', 'publie', 'annule'];
     
     public function __construct(PDO $db)
@@ -19,15 +16,10 @@ class EventRepository
         $this->db = $db;
     }
     
-    /**
-     * Récupère les événements paginés avec filtres et recherche
-     */
     public function findPaginated(array $filters = [], int $page = 1, int $perPage = 10, string $sortBy = 'date_debut', string $sortOrder = 'ASC'): array
     {
-        // Validation du tri
         $sortBy = in_array($sortBy, self::ALLOWED_SORT_COLUMNS) ? $sortBy : 'date_debut';
         $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
-        
         $offset = ($page - 1) * $perPage;
         
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email 
@@ -38,25 +30,21 @@ class EventRepository
         
         $params = [];
         
-        // Filtre de recherche
         if (!empty($filters['search'])) {
             $sql .= " AND (e.titre LIKE :search OR e.description LIKE :search)";
             $params[':search'] = '%' . $filters['search'] . '%';
         }
         
-        // Filtre par catégorie
         if (!empty($filters['category_id'])) {
             $sql .= " AND e.category_id = :category_id";
             $params[':category_id'] = (int) $filters['category_id'];
         }
         
-        // Filtre par statut
         if (!empty($filters['statut']) && in_array($filters['statut'], self::VALID_STATUSES)) {
             $sql .= " AND e.statut = :statut";
             $params[':statut'] = $filters['statut'];
         }
         
-        // Filtre par période (date début)
         if (!empty($filters['date_from'])) {
             $sql .= " AND e.date_debut >= :date_from";
             $params[':date_from'] = $filters['date_from'];
@@ -67,7 +55,6 @@ class EventRepository
             $params[':date_to'] = $filters['date_to'];
         }
         
-        // Tri et pagination
         $sql .= " ORDER BY e.$sortBy $sortOrder LIMIT :limit OFFSET :offset";
         
         $stmt = $this->db->prepare($sql);
@@ -78,22 +65,16 @@ class EventRepository
         
         $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-        
         $stmt->execute();
         
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
-    /**
-     * Compte le nombre total d'événements avec les mêmes filtres
-     */
     public function countFiltered(array $filters = []): int
     {
         $sql = "SELECT COUNT(*) as total FROM events e WHERE e.deleted_at IS NULL";
-        
         $params = [];
         
-        // Même logique de filtres que findPaginated
         if (!empty($filters['search'])) {
             $sql .= " AND (e.titre LIKE :search OR e.description LIKE :search)";
             $params[':search'] = '%' . $filters['search'] . '%';
@@ -130,10 +111,6 @@ class EventRepository
         return (int) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
     
-    /**
-     * Récupère un événement avec ses relations (catégorie, organisateur, nombre d'inscrits)
-     * Évite le problème N+1 avec une seule requête avec jointures
-     */
     public function findWithRelations(int $id): ?array
     {
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email,
@@ -152,9 +129,6 @@ class EventRepository
         return $result ?: null;
     }
     
-    /**
-     * Récupère un événement par ID
-     */
     public function find(int $id): ?array
     {
         $sql = "SELECT * FROM events WHERE id = :id AND deleted_at IS NULL";
@@ -168,14 +142,67 @@ class EventRepository
         return $result ?: null;
     }
     
-    /**
-     * Récupère toutes les catégories
-     */
     public function getAllCategories(): array
     {
         $sql = "SELECT * FROM categories ORDER BY nom";
         $stmt = $this->db->query($sql);
         
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function create(array $data): int
+    {
+        $sql = "INSERT INTO events (titre, description, date_debut, lieu, capacite, prix, statut, category_id, organizer_id) 
+                VALUES (:titre, :description, :date_debut, :lieu, :capacite, :prix, :statut, :category_id, :organizer_id)";
+        
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':titre' => $data['titre'],
+            ':description' => $data['description'] ?? null,
+            ':date_debut' => $data['date_debut'],
+            ':lieu' => $data['lieu'] ?? null,
+            ':capacite' => $data['capacite'],
+            ':prix' => $data['prix'],
+            ':statut' => $data['statut'] ?? 'brouillon',
+            ':category_id' => $data['category_id'],
+            ':organizer_id' => $data['organizer_id'],
+        ]);
+        
+        return (int) $this->db->lastInsertId();
+    }
+    
+    public function update(int $id, array $data): bool
+    {
+        $sql = "UPDATE events SET 
+                titre = :titre, 
+                description = :description, 
+                date_debut = :date_debut, 
+                lieu = :lieu, 
+                capacite = :capacite, 
+                prix = :prix, 
+                statut = :statut, 
+                category_id = :category_id 
+                WHERE id = :id AND deleted_at IS NULL";
+        
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            ':titre' => $data['titre'],
+            ':description' => $data['description'] ?? null,
+            ':date_debut' => $data['date_debut'],
+            ':lieu' => $data['lieu'] ?? null,
+            ':capacite' => $data['capacite'],
+            ':prix' => $data['prix'],
+            ':statut' => $data['statut'],
+            ':category_id' => $data['category_id'],
+            ':id' => $id,
+        ]);
+    }
+    
+    public function softDelete(int $id): bool
+    {
+        $sql = "UPDATE events SET deleted_at = datetime('now'), statut = 'annule' WHERE id = :id AND deleted_at IS NULL";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() > 0;
     }
 }

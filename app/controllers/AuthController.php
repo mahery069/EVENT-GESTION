@@ -36,6 +36,8 @@ class AuthController
             return;
         }
 
+        AuthService::sendVerificationEmail($result['user_id']);
+
         Flight::redirect('/login?inscrit=1'); // POST-redirect-GET
     }
 
@@ -72,7 +74,9 @@ class AuthController
             return;
         }
 
-        Flight::redirect('/');
+        $destination = $_SESSION['intended'] ?? '/';
+        unset($_SESSION['intended']);
+        Flight::redirect($destination);
     }
 
     /* ---------- Deconnexion (POST + jeton CSRF) ---------- */
@@ -95,7 +99,7 @@ class AuthController
         $this->checkCsrf();
 
         $email  = (string) ($_POST['email'] ?? '');
-        $result = AuthService::requestPasswordReset($email);
+        $result = AuthService::requestPasswordReset($email, $_SERVER['REMOTE_ADDR'] ?? '');
 
         PageRenderer::render('auth/forgot', [
             'title' => 'Mot de passe oublie',
@@ -128,6 +132,27 @@ class AuthController
         Flight::redirect('/login?reset=1');
     }
 
+    /* ---------- Verification de l'adresse e-mail ---------- */
+
+    public function verifyEmail(string $token): void
+    {
+        $ok = AuthService::verifyEmailToken($token);
+        Flight::redirect($ok ? '/login?verifie=1' : '/login?verif_invalide=1');
+    }
+
+    /** Renvoi du lien de verification (utilisateur connecte). */
+    public function resendVerification(): void
+    {
+        $this->checkCsrf();
+
+        $userId = Session::currentUser()['id'] ?? null;
+        if ($userId !== null) {
+            AuthService::sendVerificationEmail($userId); // ignore si deja verifie
+        }
+
+        Flight::redirect('/profile?verification=renvoye');
+    }
+
     /* ---------- Utilitaires ---------- */
 
     private function checkCsrf(): void
@@ -144,6 +169,12 @@ class AuthController
         }
         if (!empty($_GET['reset'])) {
             return 'Mot de passe modifie. Vous pouvez vous connecter.';
+        }
+        if (!empty($_GET['verifie'])) {
+            return 'Adresse e-mail verifiee. Vous pouvez vous connecter.';
+        }
+        if (!empty($_GET['verif_invalide'])) {
+            return 'Lien de verification invalide ou expire.';
         }
         return null;
     }
