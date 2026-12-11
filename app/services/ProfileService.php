@@ -10,11 +10,22 @@ class ProfileService
 {
     public static function getProfile(int $userId): ?array
     {
-        $stmt = Flight::db()->prepare('SELECT id, nom, email FROM users WHERE id = ? AND actif = 1');
+        $db = Flight::db();
+        $stmt = $db->prepare('SELECT id, nom, email, email_verified_at FROM users WHERE id = ? AND actif = 1');
         $stmt->execute([$userId]);
         $profile = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $profile ?: null;
+        if (!$profile) {
+            return null;
+        }
+
+        // Changement d'adresse en attente de confirmation
+        $stmt = $db->prepare("SELECT new_email FROM email_verification_tokens WHERE user_id = ? AND type = 'email_change' AND expires_at > datetime('now') ORDER BY id DESC LIMIT 1");
+        $stmt->execute([$userId]);
+        $profile['pending_email'] = $stmt->fetchColumn() ?: null;
+        $profile['email_verified'] = $profile['email_verified_at'] !== null;
+
+        return $profile;
     }
 
     /**
@@ -39,24 +50,39 @@ class ProfileService
         }
 
         $db = Flight::db();
-        $stmt = $db->prepare('SELECT 1 FROM users WHERE email = ? AND id != ?');
-        $stmt->execute([$email, $userId]);
-        if ($stmt->fetchColumn()) {
-            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
-        }
 
-        $stmt = $db->prepare('SELECT 1 FROM participants WHERE email = ? AND (user_id IS NULL OR user_id != ?)');
-        $stmt->execute([$email, $userId]);
-        if ($stmt->fetchColumn()) {
-            return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+        // Adresse actuelle : un changement d'e-mail passe par une double verification
+        $stmt = $db->prepare('SELECT email FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $currentEmail = strtolower((string) $stmt->fetchColumn());
+        $emailChanged = $email !== $currentEmail;
+
+        if ($emailChanged) {
+            $stmt = $db->prepare('SELECT 1 FROM users WHERE email = ? AND id != ?');
+            $stmt->execute([$email, $userId]);
+            if ($stmt->fetchColumn()) {
+                return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+            }
+
+            $stmt = $db->prepare('SELECT 1 FROM participants WHERE email = ? AND (user_id IS NULL OR user_id != ?)');
+            $stmt->execute([$email, $userId]);
+            if ($stmt->fetchColumn()) {
+                return ['ok' => false, 'errors' => ['email' => 'Cet e-mail est deja utilise.']];
+            }
         }
 
         try {
             $db->beginTransaction();
-            $db->prepare('UPDATE users SET nom = ?, email = ? WHERE id = ?')
-               ->execute([$nom, $email, $userId]);
-            $db->prepare('UPDATE participants SET nom = ?, email = ? WHERE user_id = ?')
-               ->execute([$nom, $email, $userId]);
+            $db->prepare('UPDATE users SET nom = ? WHERE id = ?')
+               ->execute([$nom, $userId]);
+            $db->prepare('UPDATE participants SET nom = ? WHERE user_id = ?')
+               ->execute([$nom, $userId]);
+            if (!$emailChanged) {
+                $db->prepare('UPDATE users SET email = ? WHERE id = ?')
+                   ->execute([$email, $userId]);
+                $db->prepare('UPDATE participants SET email = ? WHERE user_id = ?')
+                   ->execute([$email, $userId]);
+            }
             $db->commit();
         } catch (PDOException $e) {
             if ($db->inTransaction()) {
@@ -69,6 +95,12 @@ class ProfileService
         }
 
         $_SESSION['nom'] = $nom;
+
+        // Nouvelle adresse : on envoie le lien de confirmation, l'ancienne reste active
+        if ($emailChanged) {
+            AuthService::requestEmailChange($userId, $email);
+            return ['ok' => true, 'errors' => [], 'email_change_pending' => true];
+        }
 
         return ['ok' => true, 'errors' => []];
     }
