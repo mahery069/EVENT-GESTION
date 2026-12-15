@@ -55,6 +55,10 @@
                                 <?= htmlspecialchars(ucfirst($registration['statut']), ENT_QUOTES, 'UTF-8') ?>
                             </span>
                             <?php if ($registration['statut'] !== 'annulee'): ?>
+                                <a href="/registrations/<?= (int) $registration['id'] ?>/payments" class="btn btn-outline btn-full">Paiements</a>
+                                <?php if ($registration['statut'] === 'en_attente'): ?>
+                                    <a href="/registrations/<?= (int) $registration['id'] ?>/payments/create" class="btn btn-primary btn-full">Payer</a>
+                                <?php endif; ?>
                                 <form method="post" action="/events/<?= htmlspecialchars($registration['event_id'], ENT_QUOTES, 'UTF-8') ?>/cancel" class="d-inline">
                                     <?= \app\helpers\Csrf::field() ?>
                                     <button type="submit" class="btn btn-danger btn-full" onclick="return confirm('Annuler cette inscription ?')">Annuler l'inscription</button>

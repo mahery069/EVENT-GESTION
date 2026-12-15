@@ -8,6 +8,8 @@ return [
     'nav.my_registrations' => 'My registrations',
     'nav.my_profile'     => 'My profile',
     'nav.create_event'   => 'Create event',
+    'nav.registrations' => 'Registrations',
+    'nav.trash'         => 'Trash',
     'nav.participants'   => 'Participants',
     'nav.dashboard'      => 'Dashboard',
     'nav.categories'     => 'Categories',

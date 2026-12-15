@@ -303,6 +303,12 @@ header {
     text-decoration: underline;
 }
 
+/* L'attribut hidden doit toujours masquer l'element, meme si une classe
+   (ex. .flash { display:flex }) le redessine. */
+[hidden] {
+    display: none !important;
+}
+
 /* --- Messages Flash --- */
 .flash {
     padding: var(--espace-m);
