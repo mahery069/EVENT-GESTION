@@ -57,7 +57,7 @@ class EventControllerV1
 
         if (!$event) {
             $this->app->json([
-                'error' => 'Événement non trouvé',
+                'erreur' => 'Événement non trouvé',
             ], 404);
             return;
         }
@@ -75,30 +75,34 @@ class EventControllerV1
     {
         $request = $this->app->request();
         $body = $request->getBody();
-        
+
         // Valider le JSON
         $data = json_decode($body, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $this->app->json([
-                'error' => 'JSON invalide',
+                'erreur' => 'JSON invalide',
             ], 400);
             return;
         }
-        
-        // Validation des champs requis
-        $required = ['titre', 'date_debut', 'capacite', 'prix', 'category_id'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || $data[$field] === '') {
-                $this->app->json([
-                    'error' => "Champ requis manquant : $field",
-                ], 400);
-                return;
-            }
+
+        // Validation partagée via Event::valider
+        $db = $this->app->db();
+        $errors = \app\models\Event::valider($data, $db);
+
+        if (!empty($errors)) {
+            // Format v1 : { "erreur": "champ : message" }
+            $firstError = array_key_first($errors);
+            $this->app->response()->status(400);
+            $this->app->response()->header('Content-Type', 'application/json');
+            $this->app->response()->write(json_encode([
+                'erreur' => "$firstError : " . $errors[$firstError],
+            ]));
+            return;
         }
-        
+
         // organizer_id fixe pour l'API (pas de session)
         $data['organizer_id'] = 3; // ID de test
-        
+
         try {
             $id = $this->eventsModel->create($data);
 
@@ -110,7 +114,7 @@ class EventControllerV1
             $this->app->response()->header('Location', '/api/v1/events/' . $id);
         } catch (\Exception $e) {
             $this->app->json([
-                'error' => 'Erreur lors de la création : ' . $e->getMessage(),
+                'erreur' => 'Erreur lors de la création : ' . $e->getMessage(),
             ], 400);
         }
     }
@@ -122,36 +126,40 @@ class EventControllerV1
     {
         $request = $this->app->request();
         $body = $request->getBody();
-        
+
         // Vérifier que l'événement existe
         $event = $this->eventsModel->find($id);
         if (!$event) {
             $this->app->json([
-                'error' => 'Événement non trouvé',
+                'erreur' => 'Événement non trouvé',
             ], 404);
             return;
         }
-        
+
         // Valider le JSON
         $data = json_decode($body, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $this->app->json([
-                'error' => 'JSON invalide',
+                'erreur' => 'JSON invalide',
             ], 400);
             return;
         }
-        
-        // Validation des champs requis
-        $required = ['titre', 'date_debut', 'capacite', 'prix', 'statut', 'category_id'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || $data[$field] === '') {
-                $this->app->json([
-                    'error' => "Champ requis manquant : $field",
-                ], 400);
-                return;
-            }
+
+        // Validation partagée via Event::valider
+        $db = $this->app->db();
+        $errors = \app\models\Event::valider($data, $db);
+
+        if (!empty($errors)) {
+            // Format v1 : { "erreur": "champ : message" }
+            $firstError = array_key_first($errors);
+            $this->app->response()->status(400);
+            $this->app->response()->header('Content-Type', 'application/json');
+            $this->app->response()->write(json_encode([
+                'erreur' => "$firstError : " . $errors[$firstError],
+            ]));
+            return;
         }
-        
+
         try {
             $success = $this->eventsModel->update($id, $data);
 
@@ -161,12 +169,12 @@ class EventControllerV1
                 $this->app->json($formattedEvent, 200);
             } else {
                 $this->app->json([
-                    'error' => 'Erreur lors de la modification',
+                    'erreur' => 'Erreur lors de la modification',
                 ], 400);
             }
         } catch (\Exception $e) {
             $this->app->json([
-                'error' => 'Erreur lors de la modification : ' . $e->getMessage(),
+                'erreur' => 'Erreur lors de la modification : ' . $e->getMessage(),
             ], 400);
         }
     }
@@ -180,22 +188,22 @@ class EventControllerV1
         $event = $this->eventsModel->find($id);
         if (!$event) {
             $this->app->json([
-                'error' => 'Événement non trouvé',
+                'erreur' => 'Événement non trouvé',
             ], 404);
             return;
         }
-        
+
         try {
             $db = $this->app->db();
             $stmt = $db->prepare("UPDATE events SET deleted_at = datetime('now') WHERE id = :id");
             $stmt->execute([':id' => $id]);
-            
+
             $this->app->response()->status(204);
             $this->app->response()->header('Content-Type', 'application/json');
             $this->app->response()->write('');
         } catch (\Exception $e) {
             $this->app->json([
-                'error' => 'Erreur lors de la suppression : ' . $e->getMessage(),
+                'erreur' => 'Erreur lors de la suppression : ' . $e->getMessage(),
             ], 400);
         }
     }

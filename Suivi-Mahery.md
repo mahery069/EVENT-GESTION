@@ -6,10 +6,10 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation (socle commun) | Fait | 15 | 5951ce0 |
 | 1 | Isoler le modèle | Fait | 20 | d156e9d |
-| 2 | Première route API v1 | Fait | 15 | b576144 |
+| 2 | Première route API v1 | Fait | 15 | 4502197 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 5f41890 |
 | 4 | POST, PUT, DELETE | Fait | 30 | e40fd5e |
-| 5 | Validation et format d'erreur v1 | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 15 | À faire |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
@@ -74,7 +74,13 @@ HTTP/1.1 204 No Content
 
 ### Partie 5 — Validation (400)
 
-(commande + réponse)
+```bash
+$ curl -i -X POST http://localhost:8000/api/v1/events -H "Content-Type: application/json" \
+  -d '{"titre":"","date_debut":"2027-04-01 10:00","capacite":50,"prix":1000,"category_id":1}'
+HTTP/1.1 400 Bad Request
+{ "erreur": "titre : Le titre est requis" }
+```
+*Validation partagée via Event::valider, format v1 : { "erreur": "champ : message" }*
 
 ### Partie 7 — Liste v2 avec pagination et filtre
 

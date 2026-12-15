@@ -81,7 +81,7 @@ Flight::map('error', function (Throwable $e) {
     // Si c'est une requête API, retourner du JSON
     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     if (str_starts_with($requestUri, '/api/')) {
-        Flight::json(['error' => 'Erreur interne du serveur'], 500);
+        Flight::json(['erreur' => 'Erreur interne du serveur'], 500);
         return;
     }
 
@@ -105,7 +105,7 @@ Flight::map('notFound', function () {
     // Si c'est une requête API, retourner du JSON
     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     if (str_starts_with($requestUri, '/api/')) {
-        Flight::json(['error' => 'Route non trouvée'], 404);
+        Flight::json(['erreur' => 'Route non trouvée'], 404);
         return;
     }
 
