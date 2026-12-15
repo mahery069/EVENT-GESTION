@@ -12,7 +12,7 @@
 | 5 | Validation et format d'erreur v1 | Fait | 15 | À faire |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | Fait | | |
-| 8 | Dépréciation de la v1 | À faire | | |
+| 8 | Dépréciation de la v1 | Fait | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
 
@@ -85,20 +85,73 @@ HTTP/1.1 400 Bad Request
 ### Partie 7 — API v2
 
 ```bash
+$ curl -i 'http://localhost:8000/api/v2/events?page=2&limite=2'
+HTTP/1.1 200 OK
+{"data":[{"id":2,"titre":"Formation Flight PHP","date_evenement":"2027-02-05 08:30","prix":{"valeur":50000,"devise":"MGA"},...},{"id":3,"titre":"Concert de fin d'année","date_evenement":"2027-02-27 18:00","prix":{"valeur":15000,"devise":"MGA"},...}],"meta":{"page":2,"limite":2,"total":8,"total_pages":4}}
+
+$ curl -i 'http://localhost:8000/api/v2/events?statut=publie'
+HTTP/1.1 200 OK
+{"data":[{"id":5,"statut":"publie",...},{"id":1,"statut":"publie",...},...],"meta":{"page":1,"limite":10,"total":5,"total_pages":1}}
+
+$ curl -i 'http://localhost:8000/api/v2/events?categorie=1'
+HTTP/1.1 200 OK
+{"data":[{"id":5,"category_id":1,...},{"id":1,"category_id":1,...},...],"meta":{"page":1,"limite":10,"total":5,"total_pages":1}}
+
+$ curl -i http://localhost:8000/api/v2/events/1
+HTTP/1.1 200 OK
+{"id":1,"titre":"Conférence sur le numérique","date_evenement":"2027-01-20 09:00","prix":{"valeur":20000,"devise":"MGA"},...}
+
+$ curl -i -X POST http://localhost:8000/api/v2/events -H 'Content-Type: application/json' -d '{"titre":"Test V2","date_evenement":"2027-06-01 10:00","lieu":"Test V2 lieu","capacite":50,"prix":{"valeur":1000,"devise":"MGA"},"statut":"brouillon","category_id":1}'
+HTTP/1.1 201 Created
+{"id":15,"titre":"Test V2","date_evenement":"2027-06-01 10:00","prix":{"valeur":1000,"devise":"MGA"},...}
+
+# L’ID 15 est celui obtenu lors de cette exécution; il varie selon la base.
+$ curl -i -X PUT http://localhost:8000/api/v2/events/15 -H 'Content-Type: application/json' -d '{"titre":"Test V2 modifié","date_evenement":"2027-06-01 10:00","lieu":"Test V2 lieu modifié","capacite":50,"prix":{"valeur":1500,"devise":"MGA"},"statut":"publie","category_id":1}'
+HTTP/1.1 200 OK
+{"id":15,"titre":"Test V2 modifié","date_evenement":"2027-06-01 10:00","prix":{"valeur":1500,"devise":"MGA"},...}
+
+$ curl -i -X DELETE http://localhost:8000/api/v2/events/15
+HTTP/1.1 204 No Content
+
+$ curl -i http://localhost:8000/api/v2/events/15
+HTTP/1.1 404 Not Found
+{"erreur":{"code":"NOT_FOUND","message":"Événement non trouvé"}}
+
+$ curl -i http://localhost:8000/api/v2/events/99999
+HTTP/1.1 404 Not Found
+{"erreur":{"code":"NOT_FOUND","message":"Événement non trouvé"}}
+
+$ curl -i -X POST http://localhost:8000/api/v2/events -H 'Content-Type: application/json' \
+  -d '{"titre":"","date_evenement":"2020-01-01 10:00","capacite":0,"prix":{"valeur":-1,"devise":"USD"},"category_id":999}'
+HTTP/1.1 400 Bad Request
+{"erreur":{"code":"VALIDATION","message":"Erreur de validation","champs":{"titre":"Le titre est requis","capacite":"La capacité est requise","category_id":"La catégorie sélectionnée n'existe pas","date_evenement":"La date doit être dans le futur","prix.valeur":"Le prix doit être positif ou nul","prix.devise":"La devise doit être MGA"}}}
+
 $ bash tests/v2_events.sh
-GET liste, pagination, filtres, détail : HTTP 200
-GET événement inexistant : HTTP 404
-POST événement : HTTP 201
-POST invalide (plusieurs champs) : HTTP 400
-PUT événement : HTTP 200
-DELETE puis GET supprimé : HTTP 204 puis HTTP 404
+Tests v2 terminés : liste, pagination, filtres, détail, 404, POST, PUT, validation et DELETE vérifiés.
 ```
 
-La liste v2 est enveloppée dans `data` et `meta`; les réponses exposent `date_evenement` et `prix: {valeur, devise}`. Les références brutes de la v1 avant modification du modèle sont dans `tests/references/v1-before-v2/`.
+Le format v2 enveloppe les listes dans `data` et `meta`, et expose `date_evenement` et `prix: {valeur, devise}`. Les références brutes de la v1 avant modification du modèle sont dans `tests/references/v1-before-v2/`.
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
-(commande + en-têtes reçus)
+```bash
+$ curl -i http://localhost:8000/api/v1/events
+HTTP/1.1 200 OK
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2/events>; rel="successor-version"
+Content-Type: application/json
+
+$ curl -i http://localhost:8000/api/v2/events
+HTTP/1.1 200 OK
+Content-Type: application/json
+# Deprecation, Sunset et Link absents
+
+$ curl -i http://localhost:8000/api/v9/events
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+{"erreur":"Route non trouvée"}
+```
 
 ---
 
@@ -145,6 +198,9 @@ L'ajout de filtres supplémentaires (ex: ?organizer_id=) aurait pu être compati
 | Création | Oui, même format (ID auto-incrémenté variable) | |
 | Validation (400) | Oui | |
 | Suppression | Oui | |
+| En-têtes v1 (partie 8) | Corps/statut identiques; en-têtes ajoutés volontairement | `Deprecation`, `Sunset`, `Link` |
+| En-têtes v2 (partie 8) | Oui | En-têtes de dépréciation absents |
+| `/api/v9/events` (partie 8) | N/A | 404 JSON : `{"erreur":"Route non trouvée"}` |
 
 `diff -u` sur les références brutes est identique pour les réponses stables; pour la création, seul l’ID généré par SQLite est normalisé avant comparaison. Les codes HTTP sont également inchangés.
 
@@ -169,6 +225,7 @@ L'IA est autorisée. Notez chaque usage significatif.
 | Partie 2 | Cascade (Claude) | Créer EventControllerV1 avec méthodes index et show pour API JSON | Adaptée : modifié pour utiliser le modèle Event existant au lieu de dupliquer le SQL | Testé avec curl sur /api/v1/events et /api/v1/events/1 |
 | Partie 3 | Cascade (Claude) | Ajouter handler 404 JSON pour les routes API | Adaptée : ajouté détection de /api/ dans l'URI pour différencier API et web | Testé avec curl sur /api/v1/inconnu |
 | Partie 7 | Claude Code | Implémenter v2, ses présentateurs, sa validation et la non-régression v1 | Adaptée : logique SQL partagée avec Event, présentation et contrats v1/v2 distincts | Tests v1 et v2, lint PHP et diff des références v1 |
+| Partie 8 | Claude Code | Ajouter les en-têtes de dépréciation uniquement aux événements v1 | Adaptée : middleware de groupe dédié, sans toucher aux routes v2 | `curl` v1/v2/v9 : en-têtes vérifiés, 404 JSON |
 | | | | | |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
