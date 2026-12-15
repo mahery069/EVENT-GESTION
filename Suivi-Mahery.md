@@ -8,7 +8,7 @@
 | 1 | Isoler le modèle | Fait | 20 | d156e9d |
 | 2 | Première route API v1 | Fait | 15 | b576144 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 5f41890 |
-| 4 | POST, PUT, DELETE | Fait | 30 | À faire |
+| 4 | POST, PUT, DELETE | Fait | 30 | e40fd5e |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -28,14 +28,13 @@ Collez, pour chaque partie terminée, la commande curl utilisée et les premièr
 $ curl -i http://localhost:8000/api/v1/events
 HTTP/1.1 200 OK
 Content-Type: application/json
-{ "data": [ { "id": 5, "titre": "Test Transitions", "date_debut": "...", "statut": "publie", "category_nom": "Conférence", ... } ],
-  "meta": { "current_page": 1, "per_page": 5, "total_items": 5, "total_pages": 1 } }
+[ { "id": 5, "titre": "Test Transitions", "date_debut": "...", "statut": "publie", "category_id": 1, "organizer_id": 3 }, ... ]
 
 $ curl -i http://localhost:8000/api/v1/events/1
 HTTP/1.1 200 OK
-{ "data": { "id": 1, "titre": "Conférence sur le numérique", ... } }
+{ "id": 1, "titre": "Conférence sur le numérique", "date_debut": "...", "lieu": "Antananarivo", "capacite": 100, "prix": 20000, "statut": "publie", "category_id": 1, "organizer_id": 3 }
 ```
-*Questions Mahery : table vide -> data: [] + total_items: 0 ; l'API = JSON brut + meta pagination, sans HTML ni navigation.*
+*Format plat v1 : tableau direct sans enveloppe data/meta, sans category_nom ni organizer_email.*
 
 ### Partie 3 — 404 JSON (Mahery — events)
 
@@ -60,12 +59,12 @@ $ curl -i -X POST http://localhost:8000/api/v1/events -H "Content-Type: applicat
   -d '{"titre":"Test API","date_debut":"2027-04-01 10:00","lieu":"Test lieu","capacite":50,"prix":1000,"statut":"brouillon","category_id":1}'
 HTTP/1.1 201 Created
 Location: /api/v1/events/6
-{ "data": { "id": 6 } }
+{ "id": 6, "titre": "Test API", "date_debut": "...", "lieu": "Test lieu", "capacite": 50, "prix": 1000, "statut": "brouillon", "category_id": 1, "organizer_id": 3 }
 
 $ curl -i -X PUT http://localhost:8000/api/v1/events/6 -H "Content-Type: application/json" \
   -d '{"titre":"Test API modifié","date_debut":"2027-04-01 10:00","lieu":"Test lieu modifié","capacite":50,"prix":1000,"statut":"publie","category_id":1}'
 HTTP/1.1 200 OK
-{ "data": { "id": 6, "titre": "Test API modifié", ... } }
+{ "id": 6, "titre": "Test API modifié", ... }
 
 $ curl -i -X DELETE http://localhost:8000/api/v1/events/6
 HTTP/1.1 204 No Content
