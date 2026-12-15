@@ -1053,3 +1053,143 @@ footer {
 .menu-overlay.active {
     display: block;
 }
+
+/* ============================================
+   Refonte design : header pleine largeur,
+   navigation en pilules, contenu aere
+   ============================================ */
+
+/* Conteneur plus large pour occuper les grands ecrans */
+.container {
+    max-width: 1360px;
+}
+
+/* Header : verre depoli, bordure fine, ombre portee discrète */
+header {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--bordure);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.header-content {
+    min-height: 64px;
+}
+
+/* Navigation principale : liens en pilules */
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.main-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.main-nav li {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.main-nav .btn {
+    padding: var(--espace-xs) var(--espace-m);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 999px;
+    min-height: 38px;
+    min-width: auto;
+    white-space: nowrap;
+}
+
+.main-nav form {
+    display: flex;
+    margin: 0;
+}
+
+.main-nav .user-info {
+    padding: 0 var(--espace-s);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--texte);
+    white-space: nowrap;
+}
+
+.main-nav .badge {
+    font-size: 0.7rem;
+    padding: 2px var(--espace-s);
+    border-radius: 999px;
+}
+
+/* Sur desktop : le menu reste sur une ligne, scroll horizontal si besoin */
+@media (min-width: 769px) {
+    .header-nav {
+        flex: 1;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    .main-nav {
+        justify-content: flex-end;
+    }
+}
+
+/* Mobile : le tiroir garde ses styles, on s'assure que les pilules restent lisibles */
+@media (max-width: 768px) {
+    .header-nav {
+        align-items: stretch;
+    }
+
+    .main-nav {
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        overflow-x: visible;
+        gap: var(--espace-s);
+        width: 100%;
+    }
+
+    .main-nav li {
+        width: 100%;
+        flex-shrink: 1;
+    }
+
+    .main-nav .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .main-nav .user-info {
+        justify-content: center;
+        padding: var(--espace-s) 0;
+    }
+}
+
+/* Contenu : respiration uniforme et pleine hauteur */
+main {
+    padding: var(--espace-l) 0 var(--espace-xxl);
+}
+
+/* Cartes : coins et ombres harmonises */
+.card {
+    border-radius: var(--rayon-l);
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+}
+
+/* Pied de page : contenu centre et aere */
+footer .container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 64px;
+}

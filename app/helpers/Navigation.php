@@ -49,7 +49,7 @@ class Navigation
     public static function renderMenu(): string
     {
         $user = Session::currentUser();
-        $html = '<nav aria-label="Menu principal"><ul style="display: flex; gap: var(--espace-m); list-style: none; margin: 0; padding: 0;">';
+        $html = '<ul class="main-nav">';
 
         foreach (self::links($user['role'] ?? null) as [$label, $url]) {
             $html .= '<li><a href="' . e($url) . '" class="btn btn-outline">' . e(Lang::t($label)) . '</a></li>';
@@ -66,7 +66,7 @@ class Navigation
             $html .= '<li><a href="/login" class="btn btn-connexion">' . e(Lang::t('nav.login')) . '</a></li><li><a href="/register" class="btn btn-primary">' . e(Lang::t('nav.register')) . '</a></li>';
         }
 
-        return $html . '</ul></nav>';
+        return $html . '</ul>';
     }
 
     /**
