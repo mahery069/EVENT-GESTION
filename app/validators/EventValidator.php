@@ -3,77 +3,27 @@
 namespace app\validators;
 
 use app\models\Event;
+use PDO;
 
 class EventValidator
 {
-    private Event $eventsModel;
-    
-    public function __construct()
+    private PDO $db;
+
+    public function __construct(PDO $db)
     {
-        // Le repository sera injecté lors de l'appel
+        $this->db = $db;
     }
-    
+
     /**
      * Valide les données d'un événement
-     * 
+     * Utilise la validation partagée Event::valider()
+     *
      * @param array $data Données à valider
-     * @param Event $eventsModel Modèle utilisé pour vérifier la catégorie
      * @return array Erreurs de validation
      */
-    public function validateEvent(array $data, Event $eventsModel): array
+    public function validateEvent(array $data): array
     {
-        $errors = [];
-        
-        // Titre requis
-        if (empty($data['titre'])) {
-            $errors['titre'] = 'Le titre est requis';
-        } elseif (strlen($data['titre']) < 3) {
-            $errors['titre'] = 'Le titre doit contenir au moins 3 caractères';
-        }
-        
-        // Date future requise
-        if (empty($data['date_debut'])) {
-            $errors['date_debut'] = 'La date est requise';
-        } elseif (strtotime($data['date_debut']) < time()) {
-            $errors['date_debut'] = 'La date doit être dans le futur';
-        }
-        
-        // Capacité positive
-        if (empty($data['capacite'])) {
-            $errors['capacite'] = 'La capacité est requise';
-        } elseif (!is_numeric($data['capacite']) || (int) $data['capacite'] <= 0) {
-            $errors['capacite'] = 'La capacité doit être un nombre positif';
-        }
-        
-        // Prix positif ou nul
-        if (!isset($data['prix']) || $data['prix'] === '') {
-            $errors['prix'] = 'Le prix est requis';
-        } elseif (!is_numeric($data['prix']) || (float) $data['prix'] < 0) {
-            $errors['prix'] = 'Le prix doit être positif ou nul';
-        }
-        
-        // Catégorie existante
-        if (empty($data['category_id'])) {
-            $errors['category_id'] = 'La catégorie est requise';
-        } else {
-            $categories = $eventsModel->getAllCategories();
-            $categoryExists = false;
-            foreach ($categories as $category) {
-                if ($category['id'] == $data['category_id']) {
-                    $categoryExists = true;
-                    break;
-                }
-            }
-            if (!$categoryExists) {
-                $errors['category_id'] = 'La catégorie sélectionnée n\'existe pas';
-            }
-        }
-        
-        // Statut valide
-        if (!empty($data['statut']) && !in_array($data['statut'], ['brouillon', 'publie', 'annule'])) {
-            $errors['statut'] = 'Le statut doit être brouillon, publie ou annule';
-        }
-        
-        return $errors;
+        // Utiliser la validation partagée du modèle
+        return Event::valider($data, $this->db);
     }
 }
