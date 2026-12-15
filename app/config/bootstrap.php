@@ -56,6 +56,8 @@ $router = $app->router();
  */
 require('routes.php');
 require('routes_events.php');
+require('notfound.php');
+require(__DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php');
 
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
@@ -76,6 +78,18 @@ Flight::map('error', function (Throwable $e) {
         3,
         __DIR__ . '/../log/error.log'
     );
+
+    // Les URL de l'API renvoient une erreur JSON, jamais la page HTML
+    if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api')) {
+        header('Content-Type: application/json; charset=utf-8');
+        Flight::halt(500, json_encode([
+            'erreur' => [
+                'code'    => 'INTERNAL_ERROR',
+                'message' => 'Erreur interne du serveur',
+                'champs'  => [],
+            ],
+        ], JSON_PRETTY_PRINT));
+    }
 
     try {
         ob_start();
