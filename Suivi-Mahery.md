@@ -11,7 +11,7 @@
 | 4 | POST, PUT, DELETE | Fait | 30 | e40fd5e |
 | 5 | Validation et format d'erreur v1 | Fait | 15 | À faire |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | Fait | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -82,9 +82,19 @@ HTTP/1.1 400 Bad Request
 ```
 *Validation partagée via Event::valider, format v1 : { "erreur": "champ : message" }*
 
-### Partie 7 — Liste v2 avec pagination et filtre
+### Partie 7 — API v2
 
-(commande + réponse)
+```bash
+$ bash tests/v2_events.sh
+GET liste, pagination, filtres, détail : HTTP 200
+GET événement inexistant : HTTP 404
+POST événement : HTTP 201
+POST invalide (plusieurs champs) : HTTP 400
+PUT événement : HTTP 200
+DELETE puis GET supprimé : HTTP 204 puis HTTP 404
+```
+
+La liste v2 est enveloppée dans `data` et `meta`; les réponses exposent `date_evenement` et `prix: {valeur, devise}`. Les références brutes de la v1 avant modification du modèle sont dans `tests/references/v1-before-v2/`.
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
@@ -117,7 +127,7 @@ Parce que les contrôleurs v1 et v2 peuvent utiliser le même modèle (Event) qu
 
 *Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?*
 
-Il faut modifier le validateur (EventValidator) et éventuellement le modèle si la règle touche la base de données. Les contrôleurs v1 et v2 utilisent le même validateur, donc un seul fichier suffit.
+Il faut modifier la validation partagée `Event::valider` dans `app/models/Event.php` : une règle métier commune se change donc dans un seul fichier. Le contrôleur v2 traduit ensuite les erreurs vers les noms de champs du contrat v2, sans dupliquer la validation.
 
 *Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?*
 
@@ -129,12 +139,14 @@ L'ajout de filtres supplémentaires (ex: ?organizer_id=) aurait pu être compati
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | Oui | |
+| Un élément | Oui | |
+| Élément inexistant (404) | Oui | |
+| Création | Oui, même format (ID auto-incrémenté variable) | |
+| Validation (400) | Oui | |
+| Suppression | Oui | |
+
+`diff -u` sur les références brutes est identique pour les réponses stables; pour la création, seul l’ID généré par SQLite est normalisé avant comparaison. Les codes HTTP sont également inchangés.
 
 ---
 
@@ -156,6 +168,7 @@ L'IA est autorisée. Notez chaque usage significatif.
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
 | Partie 2 | Cascade (Claude) | Créer EventControllerV1 avec méthodes index et show pour API JSON | Adaptée : modifié pour utiliser le modèle Event existant au lieu de dupliquer le SQL | Testé avec curl sur /api/v1/events et /api/v1/events/1 |
 | Partie 3 | Cascade (Claude) | Ajouter handler 404 JSON pour les routes API | Adaptée : ajouté détection de /api/ dans l'URI pour différencier API et web | Testé avec curl sur /api/v1/inconnu |
+| Partie 7 | Claude Code | Implémenter v2, ses présentateurs, sa validation et la non-régression v1 | Adaptée : logique SQL partagée avec Event, présentation et contrats v1/v2 distincts | Tests v1 et v2, lint PHP et diff des références v1 |
 | | | | | |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.

@@ -16,11 +16,15 @@ class Event
         $this->db = $db;
     }
     
-    public function findPaginated(array $filters = [], int $page = 1, int $perPage = 10, string $sortBy = 'date_debut', string $sortOrder = 'ASC'): array
+    /**
+     * Filtres optionnels (dont « statut »), limite par page et décalage explicite.
+     * Les anciens appels conservent leur pagination page/perPage par défaut.
+     */
+    public function findPaginated(array $filters = [], int $page = 1, int $perPage = 10, string $sortBy = 'date_debut', string $sortOrder = 'ASC', ?int $decalage = null): array
     {
         $sortBy = in_array($sortBy, self::ALLOWED_SORT_COLUMNS) ? $sortBy : 'date_debut';
         $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
-        $offset = ($page - 1) * $perPage;
+        $offset = $decalage === null ? ($page - 1) * $perPage : max(0, $decalage);
         
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email 
                 FROM events e 
@@ -130,7 +134,16 @@ class Event
         
         return (int) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
-    
+
+    /**
+     * Compte les événements correspondant aux mêmes filtres que findPaginated().
+     * Le filtre facultatif « statut » est transmis dans le tableau de filtres.
+     */
+    public function compter(array $filters = []): int
+    {
+        return $this->countFiltered($filters);
+    }
+
     public function findWithRelations(int $id): ?array
     {
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email,

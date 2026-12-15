@@ -57,6 +57,7 @@ $router = $app->router();
 require('routes.php');
 require('routes_events.php');
 require(__DIR__ . '/../api/v1/routes/events.php');
+require(__DIR__ . '/../api/v2/routes/events.php');
 
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
