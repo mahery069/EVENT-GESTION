@@ -746,3 +746,57 @@
 #11 /home/harison/Documents/GitHub/EVENT-GESTION/public/index.php(28): require('...')
 #12 {main}
 
+[2026-12-15 06:31:51] PDOException : SQLSTATE[HY000]: General error: 1 no such table: events (/home/sedra/Documents/EVENT-GESTION/vendor/flightphp/tracy-extensions/src/debug/database/PdoQueryCapture.php:108)
+#0 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/tracy-extensions/src/debug/database/PdoQueryCapture.php(108): PDO->prepare()
+#1 /home/sedra/Documents/EVENT-GESTION/app/models/Event.php(232): flight\debug\database\PdoQueryCapture->prepare()
+#2 /home/sedra/Documents/EVENT-GESTION/app/controllers/HomeController.php(14): app\models\Event->upcoming()
+#3 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(344): app\controllers\HomeController->home()
+#4 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(659): flight\core\Dispatcher->execute()
+#5 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/FilteredCallable.php(52): flight\Engine->_start()
+#6 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(105): flight\core\FilteredCallable->__invoke()
+#7 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(149): flight\core\Dispatcher->run()
+#8 /home/sedra/Documents/EVENT-GESTION/app/config/bootstrap.php(97): flight\Engine->__call()
+#9 /home/sedra/Documents/EVENT-GESTION/public/index.php(28): require('...')
+#10 {main}
+
+[2026-12-15 06:31:51] PDOException : SQLSTATE[HY000]: General error: 1 no such table: events (/home/sedra/Documents/EVENT-GESTION/vendor/flightphp/tracy-extensions/src/debug/database/PdoQueryCapture.php:108)
+#0 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/tracy-extensions/src/debug/database/PdoQueryCapture.php(108): PDO->prepare()
+#1 /home/sedra/Documents/EVENT-GESTION/app/models/Event.php(70): flight\debug\database\PdoQueryCapture->prepare()
+#2 /home/sedra/Documents/EVENT-GESTION/app/controllers/EventController.php(44): app\models\Event->findPaginated()
+#3 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(344): app\controllers\EventController->index()
+#4 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(659): flight\core\Dispatcher->execute()
+#5 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/FilteredCallable.php(52): flight\Engine->_start()
+#6 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(105): flight\core\FilteredCallable->__invoke()
+#7 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(149): flight\core\Dispatcher->run()
+#8 /home/sedra/Documents/EVENT-GESTION/app/config/bootstrap.php(97): flight\Engine->__call()
+#9 /home/sedra/Documents/EVENT-GESTION/public/index.php(28): require('...')
+#10 {main}
+
+[2026-12-15 06:32:49] Exception : Middleware class 'app\middlewares\RoleMiddleware:responsable,administrateur' not found. Is it being correctly autoloaded with Flight::path()? (/home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php:478)
+#0 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(641): flight\Engine->processMiddleware()
+#1 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/FilteredCallable.php(52): flight\Engine->_start()
+#2 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(105): flight\core\FilteredCallable->__invoke()
+#3 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(149): flight\core\Dispatcher->run()
+#4 /home/sedra/Documents/EVENT-GESTION/app/config/bootstrap.php(97): flight\Engine->__call()
+#5 /home/sedra/Documents/EVENT-GESTION/public/index.php(28): require('...')
+#6 {main}
+
+[2026-12-15 06:32:49] Exception : Middleware class 'app\middlewares\RoleMiddleware:organisateur,responsable,administrateur' not found. Is it being correctly autoloaded with Flight::path()? (/home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php:478)
+#0 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(641): flight\Engine->processMiddleware()
+#1 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/FilteredCallable.php(52): flight\Engine->_start()
+#2 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(105): flight\core\FilteredCallable->__invoke()
+#3 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(149): flight\core\Dispatcher->run()
+#4 /home/sedra/Documents/EVENT-GESTION/app/config/bootstrap.php(97): flight\Engine->__call()
+#5 /home/sedra/Documents/EVENT-GESTION/public/index.php(28): require('...')
+#6 {main}
+
+[2026-12-15 06:43:56] Error : Class "app\controllers\Flight" not found (/home/sedra/Documents/EVENT-GESTION/app/controllers/DashboardController.php:75)
+#0 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(344): app\controllers\DashboardController->chartData()
+#1 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(659): flight\core\Dispatcher->execute()
+#2 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/FilteredCallable.php(52): flight\Engine->_start()
+#3 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/core/Dispatcher.php(105): flight\core\FilteredCallable->__invoke()
+#4 /home/sedra/Documents/EVENT-GESTION/vendor/flightphp/core/flight/Engine.php(149): flight\core\Dispatcher->run()
+#5 /home/sedra/Documents/EVENT-GESTION/app/config/bootstrap.php(97): flight\Engine->__call()
+#6 /home/sedra/Documents/EVENT-GESTION/public/index.php(28): require('...')
+#7 {main}
+

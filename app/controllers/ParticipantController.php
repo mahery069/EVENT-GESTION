@@ -4,18 +4,24 @@ namespace app\controllers;
 
 use app\helpers\Csrf;
 use app\helpers\PageRenderer;
-use app\repositories\ParticipantRepository;
-use app\services\AuditService;
+use app\models\Participant;
+use app\services\ParticipantService;
 use Flight;
-use PDOException;
 
+/**
+ * Controleur participants : gere uniquement la requete HTTP.
+ * Validation et regles metier -> ParticipantService, donnees -> modele Participant.
+ */
 class ParticipantController
 {
-    private ParticipantRepository $participants;
+    private Participant $participants;
+    private ParticipantService $participantService;
 
     public function __construct()
     {
-        $this->participants = new ParticipantRepository(Flight::db());
+        $db = Flight::db();
+        $this->participants = new Participant($db);
+        $this->participantService = new ParticipantService($db);
     }
 
     public function index(): void
@@ -54,8 +60,7 @@ class ParticipantController
 
     public function show(string $id): void
     {
-        $id = (int) $id;
-        $participant = $this->participants->findWithRegistrations($id);
+        $participant = $this->participants->findWithRegistrations((int) $id);
         if ($participant === null) {
             Flight::halt(404, 'Participant introuvable.');
             return;
@@ -75,35 +80,24 @@ class ParticipantController
     public function store(): void
     {
         $this->checkCsrf();
-        $validated = $this->validateParticipant($_POST);
-        if ($validated['errors']) {
-            $this->renderForm('Créer un participant', $validated['data'], $validated['errors']);
+
+        $result = $this->participantService->create($_POST);
+        if (!$result['ok']) {
+            $this->renderForm('Créer un participant', $result['data'] ?? [], $result['errors'] ?? []);
             return;
         }
 
-        try {
-            $id = $this->participants->create($validated['data']);
-        } catch (PDOException $e) {
-            if ($this->isDuplicateEmail($e)) {
-                $this->renderForm('Créer un participant', $validated['data'], ['email' => 'Cette adresse e-mail est déjà utilisée.']);
-                return;
-            }
-            throw $e;
-        }
-
-        AuditService::logAction('create', 'participant', $id, ['fields' => array_keys($validated['data'])]);
-        Flight::redirect('/participants/' . $id . '?cree=1');
+        Flight::redirect('/participants/' . $result['id'] . '?cree=1');
     }
 
     public function edit(string $id): void
     {
-        $id = (int) $id;
-        $participant = $this->participants->find($id);
+        $participant = $this->participants->find((int) $id);
         if ($participant === null) {
             Flight::halt(404, 'Participant introuvable.');
             return;
         }
-        $this->renderForm('Modifier un participant', $participant, [], $id);
+        $this->renderForm('Modifier un participant', $participant, [], (int) $id);
     }
 
     public function update(string $id): void
@@ -111,32 +105,21 @@ class ParticipantController
         $id = (int) $id;
         $this->checkCsrf();
 
-        $existing = $this->participants->find($id);
-        if ($existing === null) {
+        if ($this->participants->find($id) === null) {
             Flight::halt(404, 'Participant introuvable.');
             return;
         }
 
-        $validated = $this->validateParticipant($_POST, $id);
-        if ($validated['errors']) {
-            $this->renderForm('Modifier un participant', $validated['data'], $validated['errors'], $id);
-            return;
-        }
-
-        try {
-            if (!$this->participants->update($id, $validated['data'])) {
+        $result = $this->participantService->update($id, $_POST);
+        if (!$result['ok']) {
+            if (isset($result['errors']['_404'])) {
                 Flight::halt(404, 'Participant introuvable.');
                 return;
             }
-        } catch (PDOException $e) {
-            if ($this->isDuplicateEmail($e)) {
-                $this->renderForm('Modifier un participant', $validated['data'], ['email' => 'Cette adresse e-mail est déjà utilisée.'], $id);
-                return;
-            }
-            throw $e;
+            $this->renderForm('Modifier un participant', $result['data'] ?? [], $result['errors'] ?? [], $id);
+            return;
         }
 
-        AuditService::logAction('update', 'participant', $id, ['fields' => array_keys($validated['data'])]);
         Flight::redirect('/participants/' . $id . '?modifie=1');
     }
 
@@ -171,55 +154,21 @@ class ParticipantController
             Flight::halt(404, 'Participant introuvable.');
             return;
         }
-        if ($this->participants->hasActiveRegistrations($id)) {
+
+        $hasActive = $this->participants->hasActiveRegistrations($id);
+        $result = $this->participantService->delete($id);
+
+        if (!$result['ok']) {
             PageRenderer::render('participants/confirm_delete', [
                 'title' => 'Supprimer un participant',
                 'participant' => $participant,
-                'hasActiveRegistrations' => true,
-                'error' => 'Suppression refusée : ce participant a des inscriptions non annulées.',
+                'hasActiveRegistrations' => $hasActive,
+                'error' => $result['error'],
             ]);
             return;
         }
-        if (!$this->participants->softDelete($id)) {
-            Flight::halt(409, 'Le participant n’a pas pu être supprimé. Vérifiez ses inscriptions.');
-            return;
-        }
 
-        AuditService::logAction('delete', 'participant', $id, ['mode' => 'soft_delete']);
         Flight::redirect('/participants?supprime=1');
-    }
-
-    private function validateParticipant(array $data, ?int $participantId = null): array
-    {
-        $nom = isset($data['nom']) && \is_string($data['nom']) ? trim($data['nom']) : '';
-        $email = isset($data['email']) && \is_string($data['email'])
-            ? strtolower(trim($data['email']))
-            : '';
-        $telephone = isset($data['telephone']) && \is_string($data['telephone'])
-            ? trim($data['telephone'])
-            : '';
-        $errors = [];
-
-        if ($nom === '' || mb_strlen($nom) > 100) {
-            $errors['nom'] = 'Le nom est obligatoire et ne doit pas dépasser 100 caractères.';
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Adresse e-mail invalide.';
-        } else {
-            $existing = $participantId === null ? null : $this->participants->find($participantId);
-            $userIdToIgnore = $existing && $existing['user_id'] !== null ? (int) $existing['user_id'] : null;
-            if (!$this->participants->isEmailAvailable($email, $participantId, $userIdToIgnore)) {
-                $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
-            }
-        }
-        if (mb_strlen($telephone) > 30 || ($telephone !== '' && !preg_match('/^[0-9+().\s-]+$/', $telephone))) {
-            $errors['telephone'] = 'Le numéro de téléphone contient un format invalide.';
-        }
-
-        return [
-            'errors' => $errors,
-            'data' => ['nom' => $nom, 'email' => $email, 'telephone' => $telephone !== '' ? $telephone : null],
-        ];
     }
 
     private function renderForm(string $title, array $participant, array $errors, ?int $id = null): void
@@ -243,13 +192,5 @@ class ParticipantController
     {
         $value = $_GET[$key] ?? $default;
         return \is_string($value) || is_numeric($value) ? (string) $value : $default;
-    }
-
-    private function isDuplicateEmail(PDOException $e): bool
-    {
-        $message = strtolower($e->getMessage());
-        return $e->getCode() === '23000'
-            || (str_contains($message, 'unique constraint failed')
-                && (str_contains($message, 'participants.email') || str_contains($message, 'users.email')));
     }
 }

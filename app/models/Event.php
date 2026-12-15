@@ -1,10 +1,10 @@
 <?php
 
-namespace app\repositories;
+namespace app\models;
 
 use PDO;
 
-class EventRepository
+class Event
 {
     private PDO $db;
     
@@ -224,5 +224,22 @@ class EventRepository
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':id' => $id]);
         return $stmt->rowCount() > 0;
+    }
+
+    /** Evenements publies a venir, pour la page d'accueil. */
+    public function upcoming(int $limit = 5): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT e.id, e.titre, e.date_debut, e.lieu, e.prix, c.nom AS categorie
+             FROM events e
+             JOIN categories c ON c.id = e.category_id
+             WHERE e.statut = 'publie' AND e.deleted_at IS NULL AND e.date_debut >= datetime('now', 'localtime')
+             ORDER BY e.date_debut ASC
+             LIMIT ?"
+        );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

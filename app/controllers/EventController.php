@@ -3,21 +3,23 @@
 namespace app\controllers;
 
 use flight\Engine;
-use app\repositories\EventRepository;
-use app\services\AuditService;
-use app\services\NotificationService;
+use app\models\Event;
 use app\validators\EventValidator;
+use app\services\EventService;
 use app\helpers\PageRenderer;
 
 class EventController
 {
     protected Engine $app;
-    private EventRepository $eventRepository;
+    private Event $eventsModel;
+    private EventService $eventService;
     
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->eventRepository = new EventRepository($app->db());
+        $db = $app->db();
+        $this->eventsModel = new Event($db);
+        $this->eventService = new EventService($db);
     }
     
     public function index()
@@ -39,9 +41,9 @@ class EventController
         
         $filters = array_filter($filters, fn($value) => $value !== '');
         
-        $events = $this->eventRepository->findPaginated($filters, $page, $perPage, $sortBy, $sortOrder);
-        $total = $this->eventRepository->countFiltered($filters);
-        $categories = $this->eventRepository->getAllCategories();
+        $events = $this->eventsModel->findPaginated($filters, $page, $perPage, $sortBy, $sortOrder);
+        $total = $this->eventsModel->countFiltered($filters);
+        $categories = $this->eventsModel->getAllCategories();
         
         $totalPages = (int) ceil($total / $perPage);
         
@@ -66,7 +68,7 @@ class EventController
     public function show(string $id)
     {
         $id = (int) $id;
-        $event = $this->eventRepository->findWithRelations($id);
+        $event = $this->eventsModel->findWithRelations($id);
 
         if (!$event) {
             $this->app->notFound();
@@ -82,7 +84,7 @@ class EventController
     
     public function create()
     {
-        $categories = $this->eventRepository->getAllCategories();
+        $categories = $this->eventsModel->getAllCategories();
 
         PageRenderer::render('events/form', [
             'title' => 'Créer un événement',
@@ -99,10 +101,10 @@ class EventController
         $data = $request->data->getData();
         
         $validator = new EventValidator();
-        $errors = $validator->validateEvent($data, $this->eventRepository);
+        $errors = $validator->validateEvent($data, $this->eventsModel);
         
         if (!empty($errors)) {
-            $categories = $this->eventRepository->getAllCategories();
+            $categories = $this->eventsModel->getAllCategories();
 
             PageRenderer::render('events/form', [
                 'title' => 'Créer un événement',
@@ -115,8 +117,7 @@ class EventController
         }
         
         $data['organizer_id'] = $_SESSION['user_id'] ?? 3;
-        $eventId = $this->eventRepository->create($data);
-        AuditService::logAction('create', 'event', $eventId, ['fields' => array_keys($data)]);
+        $eventId = $this->eventService->createEvent($data);
 
         $this->app->redirect('/events/' . $eventId);
     }
@@ -124,14 +125,14 @@ class EventController
     public function edit(string $id)
     {
         $id = (int) $id;
-        $event = $this->eventRepository->find($id);
+        $event = $this->eventsModel->find($id);
         
         if (!$event) {
             $this->app->notFound();
             return;
         }
         
-        $categories = $this->eventRepository->getAllCategories();
+        $categories = $this->eventsModel->getAllCategories();
         
         PageRenderer::render('events/form', [
             'title' => 'Modifier l\'événement',
@@ -145,7 +146,7 @@ class EventController
     public function update(string $id)
     {
         $id = (int) $id;
-        $existing = $this->eventRepository->find($id);
+        $existing = $this->eventsModel->find($id);
         if (!$existing) {
             $this->app->notFound();
             return;
@@ -155,10 +156,10 @@ class EventController
         $data = $request->data->getData();
         
         $validator = new EventValidator();
-        $errors = $validator->validateEvent($data, $this->eventRepository);
+        $errors = $validator->validateEvent($data, $this->eventsModel);
         
         if (!empty($errors)) {
-            $categories = $this->eventRepository->getAllCategories();
+            $categories = $this->eventsModel->getAllCategories();
 
             PageRenderer::render('events/form', [
                 'title' => 'Modifier l\'événement',
@@ -170,24 +171,10 @@ class EventController
             return;
         }
         
-        $changedFields = [];
-        foreach (['titre', 'description', 'date_debut', 'lieu', 'capacite', 'prix', 'statut', 'category_id'] as $field) {
-            if ((string) ($existing[$field] ?? '') !== (string) ($data[$field] ?? '')) {
-                $changedFields[] = $field;
-            }
-        }
-        if (!$this->eventRepository->update($id, $data)) {
+        $result = $this->eventService->updateEvent($id, $data);
+        if (!$result['ok']) {
             $this->app->halt(409, 'L’événement n’a pas pu être modifié.');
             return;
-        }
-
-        if ($changedFields) {
-            AuditService::logAction('update', 'event', $id, ['fields' => $changedFields]);
-            $cancelled = ($existing['statut'] ?? '') !== 'annule' && ($data['statut'] ?? '') === 'annule';
-            $message = $cancelled
-                ? 'L’événement « ' . (string) $data['titre'] . ' » a été annulé.'
-                : 'L’événement « ' . (string) $data['titre'] . ' » a été modifié.';
-            NotificationService::notifyParticipants($id, $message);
         }
 
         $this->app->redirect('/events/' . $id);
@@ -196,21 +183,11 @@ class EventController
     public function destroy(string $id)
     {
         $id = (int) $id;
-        $event = $this->eventRepository->find($id);
-        if (!$event) {
-            $this->app->notFound();
+        $result = $this->eventService->deleteEvent($id);
+        if (!$result['ok']) {
+            $this->app->halt($result['not_found'] ? 404 : 409, $result['not_found'] ? 'Événement introuvable.' : 'L’événement n’a pas pu être supprimé.');
             return;
         }
-        if (!$this->eventRepository->softDelete($id)) {
-            $this->app->halt(409, 'L’événement n’a pas pu être supprimé.');
-            return;
-        }
-
-        AuditService::logAction('delete', 'event', $id, ['mode' => 'soft_delete']);
-        NotificationService::notifyParticipants(
-            $id,
-            'L’événement « ' . (string) $event['titre'] . ' » a été annulé.'
-        );
         $this->app->redirect('/events');
     }
 }

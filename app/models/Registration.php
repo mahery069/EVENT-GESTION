@@ -1,10 +1,10 @@
 <?php
 
-namespace app\repositories;
+namespace app\models;
 
 use PDO;
 
-class RegistrationRepository
+class Registration
 {
     private PDO $db;
     
@@ -134,6 +134,17 @@ class RegistrationRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
+    /** Inscription active (non annulee) d'un participant pour un evenement. */
+    public function findActiveByParticipantAndEvent(int $participantId, int $eventId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id FROM registrations WHERE participant_id = ? AND event_id = ? AND statut != 'annulee'"
+        );
+        $stmt->execute([$participantId, $eventId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
     /**
      * Compter les inscriptions pour un événement
      */

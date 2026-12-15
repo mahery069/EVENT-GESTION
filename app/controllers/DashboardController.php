@@ -3,18 +3,18 @@
 namespace app\controllers;
 
 use flight\Engine;
-use app\repositories\StatsRepository;
+use app\models\Stats;
 use app\helpers\PageRenderer;
 
 class DashboardController
 {
     protected Engine $app;
-    private StatsRepository $statsRepository;
+    private Stats $stats;
     
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->statsRepository = new StatsRepository($app->db());
+        $this->stats = new Stats($app->db());
     }
     
     /**
@@ -28,17 +28,17 @@ class DashboardController
         $dateTo = $request->query->date_to ?? null;
 
         // Indicateurs clés
-        $upcomingEvents = $this->statsRepository->countUpcomingEvents($dateFrom, $dateTo);
-        $registrations = $this->statsRepository->countRegistrations($dateFrom, $dateTo);
-        $fillRate = $this->statsRepository->fillRate($dateFrom, $dateTo);
-        $paidPayments = $this->statsRepository->sumPaidPayments($dateFrom, $dateTo);
-        $pendingPayments = $this->statsRepository->sumPendingPayments($dateFrom, $dateTo);
+        $upcomingEvents = $this->stats->countUpcomingEvents($dateFrom, $dateTo);
+        $registrations = $this->stats->countRegistrations($dateFrom, $dateTo);
+        $fillRate = $this->stats->fillRate($dateFrom, $dateTo);
+        $paidPayments = $this->stats->sumPaidPayments($dateFrom, $dateTo);
+        $pendingPayments = $this->stats->sumPendingPayments($dateFrom, $dateTo);
 
         // Alertes : événements avec places restantes faibles (≤20%)
-        $lowCapacityEvents = $this->statsRepository->getLowCapacityEvents(20);
+        $lowCapacityEvents = $this->stats->getLowCapacityEvents(20);
 
         // Alertes : inscriptions en attente depuis > 7 jours
-        $pendingRegistrationsAlert = $this->statsRepository->getPendingRegistrationsAlert(7);
+        $pendingRegistrationsAlert = $this->stats->getPendingRegistrationsAlert(7);
 
         PageRenderer::render('dashboard/index', [
             'title' => 'Tableau de bord',
@@ -68,8 +68,8 @@ class DashboardController
         $dateTo = $request->query->date_to ?? null;
         
         $data = match($type) {
-            'category' => $this->statsRepository->registrationsByCategory($dateFrom, $dateTo),
-            default => $this->statsRepository->registrationsByPeriod($period, $dateFrom, $dateTo),
+            'category' => $this->stats->registrationsByCategory($dateFrom, $dateTo),
+            default => $this->stats->registrationsByPeriod($period, $dateFrom, $dateTo),
         };
         
         Flight::json($data);

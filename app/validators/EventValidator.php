@@ -2,11 +2,11 @@
 
 namespace app\validators;
 
-use app\repositories\EventRepository;
+use app\models\Event;
 
 class EventValidator
 {
-    private EventRepository $eventRepository;
+    private Event $eventsModel;
     
     public function __construct()
     {
@@ -17,10 +17,10 @@ class EventValidator
      * Valide les données d'un événement
      * 
      * @param array $data Données à valider
-     * @param EventRepository $eventRepository Repository pour vérifier la catégorie
+     * @param Event $eventsModel Modèle utilisé pour vérifier la catégorie
      * @return array Erreurs de validation
      */
-    public function validateEvent(array $data, EventRepository $eventRepository): array
+    public function validateEvent(array $data, Event $eventsModel): array
     {
         $errors = [];
         
@@ -56,7 +56,7 @@ class EventValidator
         if (empty($data['category_id'])) {
             $errors['category_id'] = 'La catégorie est requise';
         } else {
-            $categories = $eventRepository->getAllCategories();
+            $categories = $eventsModel->getAllCategories();
             $categoryExists = false;
             foreach ($categories as $category) {
                 if ($category['id'] == $data['category_id']) {

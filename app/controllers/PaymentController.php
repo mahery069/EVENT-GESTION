@@ -3,7 +3,8 @@
 namespace app\controllers;
 
 use flight\Engine;
-use app\repositories\RegistrationRepository;
+use app\models\Participant;
+use app\models\Registration;
 use app\services\PaymentService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
@@ -12,13 +13,16 @@ use app\helpers\PageRenderer;
 class PaymentController
 {
     protected Engine $app;
-    private RegistrationRepository $registrationRepository;
+    private Registration $registrationsModel;
+    private Participant $participants;
     private PaymentService $paymentService;
     
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->registrationRepository = new RegistrationRepository($app->db());
+        $db = $app->db();
+        $this->registrationsModel = new Registration($db);
+        $this->participants = new Participant($db);
         $this->paymentService = new PaymentService($app->db());
     }
     
@@ -35,7 +39,7 @@ class PaymentController
             return;
         }
         
-        $registration = $this->registrationRepository->find($registrationId);
+        $registration = $this->registrationsModel->find($registrationId);
         
         if (!$registration) {
             Flash::error('Inscription non trouvée');
@@ -44,10 +48,7 @@ class PaymentController
         }
         
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-        $participantId = $participant['id'] ?? null;
+        $participantId = $this->participants->findIdByUserId($userId);
 
         // Vérifier que l'utilisateur est le participant ou a un rôle autorisé
         if ($participantId === null || ($registration['participant_id'] != $participantId && !in_array($_SESSION['role'] ?? '', ['responsable', 'administrateur']))) {
@@ -58,7 +59,7 @@ class PaymentController
         
         $payments = $this->paymentService->getPayments($registrationId);
         $remainingBalance = $this->paymentService->getRemainingBalance($registrationId);
-        $lines = $this->registrationRepository->getRegistrationLines($registrationId);
+        $lines = $this->registrationsModel->getRegistrationLines($registrationId);
         
         PageRenderer::render('payments/index', [
             'title' => 'Paiements',
@@ -83,18 +84,14 @@ class PaymentController
         }
 
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!$participant) {
+        $participantId = $this->participants->findIdByUserId($userId);
+        if ($participantId === null) {
             Flash::error('Profil participant introuvable');
             $this->app->redirect('/profile');
             return;
         }
-        $participantId = $participant['id'];
 
-        $registration = $this->registrationRepository->find($registrationId);
+        $registration = $this->registrationsModel->find($registrationId);
 
         if (!$registration) {
             Flash::error('Inscription non trouvée');
@@ -139,18 +136,14 @@ class PaymentController
         }
 
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!$participant) {
+        $participantId = $this->participants->findIdByUserId($userId);
+        if ($participantId === null) {
             Flash::error('Profil participant introuvable');
             $this->app->redirect('/profile');
             return;
         }
-        $participantId = $participant['id'];
 
-        $registration = $this->registrationRepository->find($registrationId);
+        $registration = $this->registrationsModel->find($registrationId);
         if (!$registration || $registration['participant_id'] != $participantId) {
             Flash::error('Accès non autorisé');
             $this->app->redirect('/my-registrations');
