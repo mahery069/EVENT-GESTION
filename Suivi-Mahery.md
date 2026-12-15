@@ -1,117 +1,181 @@
 # Suivi API v1 - Mahery
 
-## Partie 2 — Lecture v1
+## 1. Avancement
 
-### Preuve curl -i GET /api/v1/events
+| Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
+|--------|----------|--------|-------------------|---------------------|
+| 0 | Préparation (socle commun) | Fait | 15 | 5951ce0 |
+| 1 | Isoler le modèle | Fait | 20 | d156e9d |
+| 2 | Première route API v1 | Fait | 15 | b576144 |
+| 3 | Codes HTTP et erreurs JSON | Fait | 15 | 5f41890 |
+| 4 | POST, PUT, DELETE | Fait | 30 | À faire |
+| 5 | Validation et format d'erreur v1 | À faire | | |
+| 6 | Pourquoi versionner (exercice) | À faire | | |
+| 7 | Version 2 | À faire | | |
+| 8 | Dépréciation de la v1 | À faire | | |
+| 9 | Documentation | À faire | | |
+| 10 | Facultatif | À faire | | |
+
+---
+
+## 2. Preuves de fonctionnement
+
+Collez, pour chaque partie terminée, la commande curl utilisée et les premières lignes de la réponse (code de statut compris).
+
+### Partie 2 — GET /api/v1/events (Mahery)
 
 ```bash
 $ curl -i http://localhost:8000/api/v1/events
 HTTP/1.1 200 OK
-Host: localhost:8000
-Date: Tue, 15 Dec 2026 08:57:06 GMT
-Connection: close
-X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=rel29dksjf3gldc4q75kvpep4a; path=/
-Expires: Thu, 19 Nov 1981 08:52:00 GMT
-Cache-Control: no-store, no-cache, must-revalidate
-Pragma: no-cache
 Content-Type: application/json
+{ "data": [ { "id": 5, "titre": "Test Transitions", "date_debut": "...", "statut": "publie", "category_nom": "Conférence", ... } ],
+  "meta": { "current_page": 1, "per_page": 5, "total_items": 5, "total_pages": 1 } }
 
-{"data":[{"id":5,"titre":"Test Transitions","description":null,"date_debut":"2026-12-21 09:35:18","lieu":"Lieu test","capacite":50,"prix":1000,"statut":"publie","category_id":1,"organizer_id":3,"deleted_at":null,"category_nom":"Conférence","organizer_email":"maheryharison20@gmail.com"},{"id":1,"titre":"Conférence sur le numérique","description":"Introduction au numérique pour les petites structures","date_debut":"2027-01-20 09:00","lieu":"Antananarivo","capacite":100,"prix":20000,"statut":"publie","category_id":1,"organizer_id":3,"deleted_at":null,"category_nom":"Conférence","organizer_email":"maheryharison20@gmail.com"},{"id":2,"titre":"Formation Flight PHP","description":"Atelier pratique de deux jours","date_debut":"2027-02-05 08:30","lieu":"Antananarivo","capacite":30,"prix":50000,"statut":"publie","category_id":2,"organizer_id":3,"deleted_at":null,"category_nom":"Formation","organizer_email":"maheryharison20@gmail.com"},{"id":3,"titre":"Concert de fin d'année","description":"Soirée musicale","date_debut":"2027-02-27 18:00","lieu":"Antsirabe","capacite":200,"prix":15000,"statut":"publie","category_id":3,"organizer_id":3,"deleted_at":null,"category_nom":"Concert","organizer_email":"maheryharison20@gmail.com"},{"id":4,"titre":"Séminaire de gestion","description":"Gestion de projet en équipe","date_debut":"2027-03-12 09:00","lieu":"Toamasina","capacite":50,"prix":30000,"statut":"brouillon","category_id":5,"organizer_id":3,"deleted_at":null,"category_nom":"Séminaire","organizer_email":"maheryharison20@gmail.com"}],"meta":{"current_page":1,"per_page":5,"total_items":5,"total_pages":1}}
-```
-
-### Preuve curl -i GET /api/v1/events/@id
-
-```bash
 $ curl -i http://localhost:8000/api/v1/events/1
 HTTP/1.1 200 OK
-Host: localhost:8000
-Date: Tue, 15 Dec 2026 08:57:12 GMT
-Connection: close
-X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=2lr4deitsesb71svgkqbm55ego; path=/
-Expires: Thu, 19 Nov 1981 08:52:00 GMT
-Cache-Control: no-store, no-cache, must-revalidate
-Pragma: no-cache
-Content-Type: application/json
-
-{"data":{"id":1,"titre":"Conférence sur le numérique","description":"Introduction au numérique pour les petites structures","date_debut":"2027-01-20 09:00","lieu":"Antananarivo","capacite":100,"prix":20000,"statut":"publie","category_id":1,"organizer_id":3,"deleted_at":null,"category_nom":"Conférence","organizer_email":"maheryharison20@gmail.com"}}
+{ "data": { "id": 1, "titre": "Conférence sur le numérique", ... } }
 ```
+*Questions Mahery : table vide -> data: [] + total_items: 0 ; l'API = JSON brut + meta pagination, sans HTML ni navigation.*
 
-### Réponses aux questions de la partie 2
-
-**Liste vide :**
-Si la liste est vide, l'API retourne un tableau vide dans `data` et les métadonnées indiquent `total_items: 0`.
-
-**Différences avec la page web :**
-- L'API retourne du JSON brut sans HTML/CSS
-- L'API inclut des métadonnées de pagination (current_page, per_page, total_items, total_pages)
-- L'API ne contient pas de navigation, filtres visuels ou layout
-- L'API est conçue pour être consommée par des applications (mobile, frontend séparé) tandis que la page web est pour les utilisateurs humains
-
----
-
-## Partie 3 — Codes HTTP et erreurs JSON
-
-### Preuve curl -i GET /api/v1/events/99999 → 404 JSON
+### Partie 3 — 404 JSON (Mahery — events)
 
 ```bash
 $ curl -i http://localhost:8000/api/v1/events/99999
 HTTP/1.1 404 Not Found
-Host: localhost:8000
-Date: Tue, 15 Dec 2026 08:59:34 GMT
-Connection: close
-X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=f6pt6s09j6oj3hrllfc9im07a8; path=/
-Expires: Thu, 19 Nov 1981 08:52:00 GMT
-Cache-Control: no-store, no-cache, must-revalidate
-Pragma: no-cache
-Content-Type: application/json
+{ "error": "Événement non trouvé" }
 
-{"error":"Événement non trouvé"}
-```
-
-### Preuve curl -i GET /api/v1/inconnu → 404 JSON (socle)
-
-```bash
 $ curl -i http://localhost:8000/api/v1/inconnu
 HTTP/1.1 404 Not Found
-Host: localhost:8000
-Date: Tue, 15 Dec 2026 09:00:24 GMT
-Connection: close
-X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=27s6ecgllnorgvfd6tm3qb0isu; path=/
-Expires: Thu, 19 Nov 1981 08:52:00 GMT
-Cache-Control: no-store, no-cache, must-revalidate
-Pragma: no-cache
-Content-Type: application/json
+{ "error": "Route non trouvée" }
 
-{"error":"Route non trouvée"}
+$ curl -i http://localhost:8000/api/v1/events/5   (deleted_at rempli via sqlite)
+HTTP/1.1 404 Not Found
+{ "error": "Événement non trouvé" }
 ```
 
-### Preuve événement supprimé logiquement (deleted_at) → 404
+### Partie 4 — POST / PUT / DELETE (Mahery — events)
 
 ```bash
-# Marquer l'événement ID 5 comme supprimé
-$ sqlite3 app/database.sqlite "UPDATE events SET deleted_at = datetime('now') WHERE id = 5;"
+$ curl -i -X POST http://localhost:8000/api/v1/events -H "Content-Type: application/json" \
+  -d '{"titre":"Test API","date_debut":"2027-04-01 10:00","lieu":"Test lieu","capacite":50,"prix":1000,"statut":"brouillon","category_id":1}'
+HTTP/1.1 201 Created
+Location: /api/v1/events/6
+{ "data": { "id": 6 } }
 
-# Tester l'accès via l'API
-$ curl -i http://localhost:8000/api/v1/events/5
-HTTP/1.1 404 Not Found
-Host: localhost:8000
-Date: Tue, 15 Dec 2026 09:01:11 GMT
-Connection: close
-X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=dnri59hkm9kgpmajaj9tt1jlto; path=/
-Expires: Thu, 19 Nov 1981 08:52:00 GMT
-Cache-Control: no-store, no-cache, must-revalidate
-Pragma: no-cache
-Content-Type: application/json
+$ curl -i -X PUT http://localhost:8000/api/v1/events/6 -H "Content-Type: application/json" \
+  -d '{"titre":"Test API modifié","date_debut":"2027-04-01 10:00","lieu":"Test lieu modifié","capacite":50,"prix":1000,"statut":"publie","category_id":1}'
+HTTP/1.1 200 OK
+{ "data": { "id": 6, "titre": "Test API modifié", ... } }
 
-{"error":"Événement non trouvé"}
-
-# Restaurer l'événement
-$ sqlite3 app/database.sqlite "UPDATE events SET deleted_at = NULL WHERE id = 5;"
+$ curl -i -X DELETE http://localhost:8000/api/v1/events/6
+HTTP/1.1 204 No Content
+(pas de corps)
 ```
+*Vérifié dans /events : l'événement créé apparaît, puis disparaît après suppression.*
 
-**Note :** Le modèle `Event` a déjà la clause `WHERE deleted_at IS NULL` dans sa méthode `find()`, donc les événements supprimés logiquement sont automatiquement ignorés et retournent 404.
+### Partie 5 — Validation (400)
+
+(commande + réponse)
+
+### Partie 7 — Liste v2 avec pagination et filtre
+
+(commande + réponse)
+
+### Partie 8 — En-têtes de dépréciation sur la v1
+
+(commande + en-têtes reçus)
+
+---
+
+## 3. Exercice de la partie 6 : classement des changements
+
+| # | Changement | Compatible ou cassant | Justification (1 phrase) |
+|---|------------|-----------------------|--------------------------|
+| 1 | Ajouter le champ email | Compatible | Ajouter un champ ne casse pas les clients existants qui l'ignorent |
+| 2 | Renommer date_cmd en date_commande | Cassant | Les clients utilisant l'ancien nom ne trouveront plus la donnée |
+| 3 | Passer montant à un objet {valeur, devise} | Cassant | Le type change de nombre à objet, ce qui casse le parsing |
+| 4 | Ajouter le paramètre facultatif ?statut= | Compatible | Les clients sans ce paramètre continuent de fonctionner |
+| 5 | Entourer la liste d'un objet { "data": [...] } | Cassant | La structure change de tableau à objet, casse le parsing |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Le code de statut change, les clients s'attendant à 200 vont échouer |
+
+---
+
+## 4. Questions de réflexion
+
+*Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?*
+
+L'API renvoie `{"data": [], "meta": {"current_page": 1, "per_page": 5, "total_items": 0, "total_pages": 1}}`. C'est du JSON valide car la structure est correcte avec un tableau vide.
+
+*Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?*
+
+Parce que les contrôleurs v1 et v2 peuvent utiliser le même modèle (Event) qui contient la logique SQL. Seule la présentation (format JSON) change.
+
+*Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?*
+
+Il faut modifier le validateur (EventValidator) et éventuellement le modèle si la règle touche la base de données. Les contrôleurs v1 et v2 utilisent le même validateur, donc un seul fichier suffit.
+
+*Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?*
+
+L'ajout de filtres supplémentaires (ex: ?organizer_id=) aurait pu être compatible car c'est un paramètre facultatif. On ne l'a pas fait pour garder la v1 simple et minimale.
+
+---
+
+## 5. Test de non-régression de la v1
+
+| Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
+|-------------|-----------------------------------------------|-----------------------------|
+| Liste | | |
+| Un élément | | |
+| Élément inexistant (404) | | |
+| Création | | |
+| Validation (400) | | |
+| Suppression | | |
+
+---
+
+## 6. Difficultés rencontrées
+
+| Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
+|--------|------------|-----------------------------------------------|
+| Partie 2 | Route API retournait 404 au lieu de JSON | Le fichier routes utilisait $app au lieu de $router, corrigé pour utiliser $router->group() |
+| Partie 3 | Les erreurs 404 API renvoyaient du HTML | Ajouté un handler notFound dans bootstrap.php qui détecte /api/ et renvoie du JSON |
+| | | |
+
+---
+
+## 7. Usage de l'IA
+
+L'IA est autorisée. Notez chaque usage significatif.
+
+| Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
+|--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
+| Partie 2 | Cascade (Claude) | Créer EventControllerV1 avec méthodes index et show pour API JSON | Adaptée : modifié pour utiliser le modèle Event existant au lieu de dupliquer le SQL | Testé avec curl sur /api/v1/events et /api/v1/events/1 |
+| Partie 3 | Cascade (Claude) | Ajouter handler 404 JSON pour les routes API | Adaptée : ajouté détection de /api/ dans l'URI pour différencier API et web | Testé avec curl sur /api/v1/inconnu |
+| | | | | |
+
+Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
+
+L'IA a suggéré d'utiliser `$app->group()` dans le fichier de routes API, mais cela ne fonctionnait pas car la variable `$app` n'était pas disponible. J'ai corrigé en utilisant `$router->group()` qui est la variable passée par bootstrap.php.
+
+---
+
+## 8. Répartition du travail dans le binôme
+
+| Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
+|--------|----------------------------------|----------------------------------------|
+| Mahery (4546) | API events (v1) : GET, erreurs 404, handlers JSON | Testé les routes participants de Sedra |
+| Sedra (4141) | API participants (v1) : GET, erreurs 404 | Testé les routes events de Mahery |
+
+---
+
+## 9. Bilan
+
+*Trois notions retenues :*
+
+1. Le versionnement d'API permet d'évoluer sans casser les clients existants
+2. Les handlers d'erreur globaux (error, notFound) peuvent détecter le contexte (API vs web) pour adapter le format de réponse
+3. La séparation entre modèle (logique métier/SQL) et contrôleur (présentation) permet de réutiliser le même code entre différentes versions d'API
+
+*Une chose à améliorer dans votre API si vous aviez deux heures de plus :*
+
+Ajouter l'authentification par token (JWT ou API key) pour sécuriser les endpoints POST/PUT/DELETE et limiter l'accès aux données sensibles.
