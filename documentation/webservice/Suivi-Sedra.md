@@ -12,7 +12,7 @@
 | 0 | Socle commun | Fait | 15 | 5951ce0 |
 | 1 | Isoler le modèle Participant | Fait | 5 | — |
 | 2 | Lecture v1 (GET liste + élément) | Fait | 10 | a committer |
-| 3 | Codes HTTP et erreurs JSON | Fait | 10 | — |
+| 3 | Codes HTTP et erreurs JSON | Fait | 10 | a committer |
 | 4 | POST, PUT, DELETE | Fait | 20 | — |
 | 5 | Validation et format erreur v1 | Fait | 10 | — |
 | 6 | Exercice versionnement | Fait | 15 | — |
@@ -56,12 +56,19 @@ Content-Type: application/json
 ```
 $ curl -i http://localhost:8000/api/v1/participants/99999
 HTTP/1.1 404 Not Found
+Content-Type: application/json
 { "erreur": "Participant introuvable" }
 
-$ curl -s http://localhost:8000/api/inconnu
-{ "erreur": "Route API introuvable" }        (JSON, pas la page HTML)
+$ curl -i http://localhost:8000/api/v1/participants/4   (participant soft-delete, deleted_at rempli)
+HTTP/1.1 404 Not Found
+{ "erreur": "Participant introuvable" }
+
+$ curl -s http://localhost:8000/api/v1/inconnu
+HTTP/1.1 404 Not Found
+{ "erreur": "Route API introuvable" }        (JSON via le notFound du socle, pas la page HTML)
+
 $ curl -s http://localhost:8000/api/v2/inconnu
-{ "erreur": { "code": "NOT_FOUND", ... } }   (format v2)
+{ "erreur": { "code": "NOT_FOUND", "message": "Route API introuvable", "champs": [] } }
 ```
 
 ### Partie 4 — POST / PUT / DELETE

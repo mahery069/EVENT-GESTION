@@ -1,8 +1,8 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
+**Binôme** : Mahery (ETU 4546) · Sedra (ETU 4141)
 **Classe / promotion** : ………………………………………………
-**Dépôt Git** : ………………………………………………
+**Dépôt Git** : https://github.com/mahery069/EVENT-GESTION.git
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -13,9 +13,9 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | À faire | | |
-| 1 | Isoler le modèle | À faire | | |
-| 2 | Première route API v1 | À faire | | |
+| 0 | Préparation (socle commun) | Fait | 15 | 5951ce0 |
+| 1 | Isoler le modèle | Fait | 20 (chacun) | Sedra : 6e63e35 · Mahery : … |
+| 2 | Première route API v1 | Fait | 15 (chacun) | Sedra : 03d844c · Mahery : … |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
@@ -31,11 +31,21 @@
 
 Collez, pour chaque partie terminée, la commande `curl` utilisée et les premières lignes de la réponse (code de statut compris).
 
-### Partie 2 — `GET /api/v1/commandes`
+### Partie 2 — `GET /api/v1/participants` (Sedra)
 
 ```
-(commande + réponse)
+$ curl -i http://localhost:8000/api/v1/participants
+HTTP/1.1 200 OK
+Content-Type: application/json
+[ { "id": 1, "user_id": 1, "nom": "Rakoto Jean", "email": "...", "telephone": "034 00 000 01", "date_creation": "2026-12-15 06:56:02" }, ... ]
+
+$ curl -i http://localhost:8000/api/v1/participants/1
+HTTP/1.1 200 OK
+Content-Type: application/json
+{ "id": 1, "user_id": 1, "nom": "Rakoto Jean", ... }
 ```
+
+*(Mahery : même chose avec `GET /api/v1/events` — coller sa preuve ici)*
 
 ### Partie 3 — 404 JSON
 

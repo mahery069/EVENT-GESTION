@@ -165,10 +165,10 @@ Champs : `id, user_id, nom, email, telephone, deleted_at, date_creation`
 - [ ] Commit : `feat(api): GET /api/v1/participants` *(a committer manuellement)*
 
 ### Partie 3 — Codes HTTP et erreurs JSON (~15 min)
-- [ ] `GET /api/v1/participants/99999` → 404 JSON
-- [ ] `GET /api/v1/inconnu` → 404 JSON
-- [ ] Un participant supprimé logiquement renvoie 404
-- [ ] Commit : `feat(api): réponses d'erreur JSON participants`
+- [x] `GET /api/v1/participants/99999` → 404 JSON *({ "erreur": "Participant introuvable" })*
+- [x] `GET /api/v1/inconnu` → 404 JSON *({ "erreur": "Route API introuvable" } via notFound du socle)*
+- [x] Un participant supprimé logiquement renvoie 404 *(id 4 avec deleted_at -> 404, find() exclut deleted_at)*
+- [ ] Commit : `feat(api): réponses d'erreur JSON participants` *(a committer manuellement)*
 
 ### Partie 4 — POST, PUT, DELETE (~30 min)
 - [ ] `POST /api/v1/participants` → 201 + `Location`, 400 si invalide, **409 ou 400** si l'email existe déjà (choisir et documenter)
