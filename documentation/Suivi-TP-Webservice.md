@@ -18,9 +18,9 @@
 | 2 | Première route API v1 | Fait | 15 (chacun) | Sedra : 03d844c · Mahery : 4502197 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 (chacun) | Sedra : 4345aa0 · Mahery : 5f41890 |
 | 4 | POST, PUT, DELETE | Fait | 30 (chacun) | Sedra : 03d844c · Mahery : e40fd5e |
-| 5 | Validation et format d'erreur v1 | Fait | 15 (chacun) | Sedra : 03d844c · Mahery : À faire |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
-| 7 | Version 2 | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 15 (chacun) | Sedra : 03d844c · Mahery : 0296c7b |
+| 6 | Pourquoi versionner (exercice) | Fait | 10 (chacun) | Sedra : 03d844c · Mahery : À faire |
+| 7 | Version 2 | Fait | 45 (chacun) | Sedra : 03d844c · Mahery : À faire |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
