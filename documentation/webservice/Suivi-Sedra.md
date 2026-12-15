@@ -17,7 +17,7 @@
 | 5 | Validation et format erreur v1 | Fait | 10 | docs a committer |
 | 6 | Exercice versionnement | Fait | 15 | — |
 | 7 | Version 2 | Fait | 45 | a committer |
-| 8 | Dépréciation v1 | À faire | — | — |
+| 8 | Dépréciation v1 | Fait | 15 | a committer |
 | 9 | Documentation | À faire | — | — |
 | 10 | Facultatif | À faire | — | — |
 
@@ -157,16 +157,25 @@ HTTP/1.1 404 Not Found
 
 **Non-regression v1** : `bash tests/v1_participants.sh` relance apres la v2 -> tous les tests passent, `diff` avec la reference avant v2 = identique sauf l'id du participant de test (normal). `tests/v2_participants.sh` : 23 checks, tous passent.
 
-### Partie 8 — En-tetes de deprecation sur la v1 *(a verifier : middleware deja applique sur le groupe v1)*
+### Partie 8 — En-tetes de deprecation sur la v1
+
+Le `DeprecationMiddleware` est passe en middleware du **groupe** `/api/v1` dans `app/api/routes/participants.php` : il s'execute avant chaque route v1 et ajoute les 3 en-tetes. Le groupe `/api/v2` n'a aucun middleware.
 
 ```
 $ curl -s -D - -o /dev/null http://localhost:8000/api/v1/participants
+HTTP/1.1 200 OK
 Deprecation: true
 Link: </api/v2/participants>; rel="successor-version"
 Sunset: Sat, 01 Jul 2027 00:00:00 GMT
 
 $ curl -s -D - -o /dev/null http://localhost:8000/api/v2/participants
+HTTP/1.1 200 OK
 (aucun de ces en-tetes)
+
+$ curl -s -i http://localhost:8000/api/v9/participants
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+{ "erreur": "Route API introuvable" }
 ```
 
 ---
@@ -212,14 +221,19 @@ Le filtre `?recherche=` et la pagination `?page&limite` : parametres **facultati
 
 `tests/v1_participants.sh` ecrit AVANT la v2 (reference sauvegardee), relance APRES : tous les checks passent et `diff` ne montre que l'id du participant de test (normal — nouvelle ligne en base). Aucun champ, code HTTP ou format v1 n'a change.
 
-| Appel teste | Identique avant/apres v2 ? | Correction |
+| Appel v1 teste | Identique avant/apres v2 ? | Correction |
 |---|---|---|
-| Liste | oui | — |
-| Un element | oui | — |
-| 404 | oui | — |
-| Creation | oui | — |
-| Validation 400 | oui | — |
-| Suppression | oui | — |
+| `GET /api/v1/participants` (liste, tableau brut) | oui | — |
+| `GET /api/v1/participants/{id}` | oui | — |
+| `GET .../99999` -> 404 `{erreur}` | oui | — |
+| `POST` -> 201 + `Location` | oui | — |
+| `POST` invalide -> 400 `{erreur:"champ : message"}` | oui | — |
+| `POST` doublon -> 409 | oui | — |
+| `PUT` -> 200 / 404 / 400 | oui | — |
+| `DELETE` -> 204 / 404 / 409 | oui | — |
+| En-tetes `Deprecation`/`Sunset`/`Link` | oui | — |
+
+>`diff /tmp/v1_avant.txt /tmp/v1_apres.txt` : seule difference = l'id du participant de test (9 vs 11), normal car les tests creent de nouvelles lignes. Aucun octet du format v1 n'a change.
 
 ---
 

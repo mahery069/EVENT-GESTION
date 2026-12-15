@@ -186,7 +186,7 @@ Champs : `id, user_id, nom, email, telephone, deleted_at, date_creation`
 - [ ] Commit : `feat(api): validation partagée participants` *(a committer manuellement)*
 
 ### Partie 6 — Exercice versionnement (~20 min)
-- [ ] Classer les 6 changements (compatible / cassant) + justification dans `Suivi-Sedra.md`
+- [x] Classer les 6 changements (compatible / cassant) + justification dans `Suivi-Sedra.md` *(section 3, reformulee en francais simple)*
 
 ### Partie 7 — Version 2 (~45 min)
 Cahier adapté aux participants (pas de montant dans cette ressource) :
@@ -202,22 +202,22 @@ Cahier adapté aux participants (pas de montant dans cette ressource) :
 
 > Le changement n°3 remplace la forme du montant, qui ne s'applique pas ici. À faire valider par l'enseignant si nécessaire.
 
-- [ ] **Avant** de toucher au modèle : écrire `tests/v1_participants.sh` (≥ 6 appels) et sauvegarder les références
-- [ ] Étendre le modèle de façon **compatible** (`recherche`, `limite`, `decalage` + `compter`)
-- [ ] Créer `ParticipantPresenterV1` et l'appliquer dans `ParticipantControllerV1`
-- [ ] Créer `ParticipantPresenterV2`, `ParticipantControllerV2` et les routes `/api/v2/participants`
-- [ ] Erreurs v2 champ par champ
-- [ ] Relancer `tests/v1_participants.sh` et comparer avec `diff` : la v1 ne doit pas changer d'un octet
-- [ ] Écrire `tests/v2_participants.sh`
-- [ ] Répondre aux 3 questions de la partie 7 dans `Suivi-Sedra.md`
-- [ ] Commit : `feat(api): version 2 participants`
+- [x] **Avant** de toucher au modèle : écrire `tests/v1_participants.sh` (≥ 6 appels) et sauvegarder les références *(8 checks, reference /tmp/v1_avant.txt)*
+- [x] Étendre le modèle de façon **compatible** (`recherche`, `limite`, `decalage` + `compter`) *(modele deja compatible : findPaginated(filters['search'], page, perPage) + countFiltered — aucun SQL ajoute, aucun changement necessaire)*
+- [x] Créer `ParticipantPresenterV1` et l'appliquer dans `ParticipantControllerV1` *(deja fait en partie 2)*
+- [x] Créer `ParticipantPresenterV2`, `ParticipantControllerV2` et les routes `/api/v2/participants` *(fichiers dans app/api/v2/ + groupe v2 dans routes/participants.php)*
+- [x] Erreurs v2 champ par champ *({erreur:{code,message,champs}} — VALIDATION 400, CONFLICT 409, NOT_FOUND 404)*
+- [x] Relancer `tests/v1_participants.sh` et comparer avec `diff` : la v1 ne doit pas changer d'un octet *(diff = seul l'id du participant de test change, normal)*
+- [x] Écrire `tests/v2_participants.sh` *(23 checks, tous passent)*
+- [x] Répondre aux 3 questions de la partie 7 dans `Suivi-Sedra.md`
+- [ ] Commit : `feat(api): version 2 participants` *(a committer manuellement)*
 
 ### Partie 8 — Dépréciation de la v1 (~15 min)
-- [ ] Appliquer `DeprecationMiddleware` au groupe `/api/v1` dans `participants.php`
-- [ ] Vérifier `curl -i` : `Deprecation`, `Sunset`, `Link` sur v1, **absents** sur v2
-- [ ] `/api/v9/participants` → 404 JSON
-- [ ] Remplir le tableau de non-régression du suivi
-- [ ] Commit : `feat(api): dépréciation de la v1 participants`
+- [x] Appliquer `DeprecationMiddleware` au groupe `/api/v1` dans `participants.php` *(new DeprecationMiddleware('Sat, 01 Jul 2027...', '/api/v2/participants') en 3e argument du group)*
+- [x] Vérifier `curl -i` : `Deprecation`, `Sunset`, `Link` sur v1, **absents** sur v2 *(verifie : 3 headers sur v1, aucun sur v2)*
+- [x] `/api/v9/participants` → 404 JSON *({"erreur": "Route API introuvable"})*
+- [x] Remplir le tableau de non-régression du suivi *(section 5 de Suivi-Sedra.md)*
+- [ ] Commit : `feat(api): dépréciation de la v1 participants` *(a committer manuellement)*
 
 ### Partie 9 — Documentation (~20 min)
 - [ ] Rédiger `docs/API-participants.md` : routes v1 et v2, exemples `curl` + réponses, tableau v1/v2, calendrier, conseil de migration (5 lignes max), mention « API ouverte, sans authentification »
