@@ -13,15 +13,15 @@
 | 1 | Isoler le modèle Participant | Fait | 5 | — |
 | 2 | Lecture v1 (GET liste + élément) | Fait | 10 | a committer |
 | 3 | Codes HTTP et erreurs JSON | Fait | 10 | a committer |
-| 4 | POST, PUT, DELETE | Fait | 20 | — |
-| 5 | Validation et format erreur v1 | Fait | 10 | — |
+| 4 | POST, PUT, DELETE | Fait | 20 | code dans 03d844c · docs a committer |
+| 5 | Validation et format erreur v1 | Fait | 10 | docs a committer |
 | 6 | Exercice versionnement | Fait | 15 | — |
-| 7 | Version 2 | Fait | 40 | — |
-| 8 | Dépréciation v1 | Fait | 10 | — |
-| 9 | Documentation | Fait | 15 | — |
+| 7 | Version 2 | À faire | — | — |
+| 8 | Dépréciation v1 | À faire | — | — |
+| 9 | Documentation | À faire | — | — |
 | 10 | Facultatif | À faire | — | — |
 
-> Seul le socle et la ressource participants ont été réalisés dans le temps imparti (~1 h au lieu de ~3 h 50 prévues). Les parties facultatives et la dette technique restent à faire.
+ > Avancement au 15/12 : socle + parties 1 a 5 realisees et verifiees (GET, erreurs JSON, POST/PUT/DELETE, validation partagee). Les parties 7 a 9 (v2, deprecation detaillee, doc) sont a reprendre : le code v2 precedent a ete retire pour refaire proprement.
 
 ---
 
@@ -74,12 +74,46 @@ $ curl -s http://localhost:8000/api/v2/inconnu
 ### Partie 4 — POST / PUT / DELETE
 
 ```
-POST   /api/v1/participants        -> 201 + Location: /api/v1/participants/4
-PUT    /api/v1/participants/4      -> 200
-DELETE /api/v1/participants/4      -> 204 (puis GET -> 404)
-POST   email deja pris             -> 409 (choix documente : conflit)
-DELETE avec inscriptions actives   -> 409
+$ curl -i -X POST /api/v1/participants -d '{"nom":"Partie4","email":"p4@test.mg","telephone":"0340001111"}'
+HTTP/1.1 201 Created
+Location: /api/v1/participants/6
+
+$ curl -i -X POST /api/v1/participants -d '{"nom":"Doublon","email":"nyavosedraniaina@gmail.com"}'
+HTTP/1.1 409 Conflict
+{ "erreur": "email : Cette adresse e-mail est déjà utilisée." }
+
+$ curl -i -X POST /api/v1/participants -d '{"nom":"","email":"invalide"}'
+HTTP/1.1 400 Bad Request
+{ "erreur": "nom : Le nom est obligatoire et ne doit pas dépasser 100 caractères." }
+
+$ curl -i -X PUT /api/v1/participants/6 -d '{"nom":"Modifie","email":"p4@test.mg"}'
+HTTP/1.1 200 OK   (id inexistant -> 404, donnees invalides -> 400)
+
+$ curl -i -X DELETE /api/v1/participants/6
+HTTP/1.1 204    (puis GET -> 404)
+
+$ curl -i -X DELETE /api/v1/participants/1   (inscriptions actives)
+HTTP/1.1 409 Conflict
+{ "erreur": "Suppression refusée : ce participant a des inscriptions non annulées." }
+
+$ curl -i -X DELETE /api/v1/participants/99999
+HTTP/1.1 404 Not Found
 ```
+
+Choix documente : email deja pris -> **409 CONFLICT** (conflit de ressource, pas une erreur de saisie). `mot_de_passe` jamais expose (table users non concernee).
+
+### Partie 5 — Validation (400)
+
+```
+$ curl -i -X POST /api/v1/participants -H "Content-Type: application/json" -d '{"email":"invalide"}'
+HTTP/1.1 400 Bad Request
+{ "erreur": "nom : Le nom est obligatoire et ne doit pas dépasser 100 caractères." }
+
+$ curl -s -X PUT /api/v1/participants/1 -H "Content-Type: application/json" -d '{"nom":"","email":"bad"}'
+{ "erreur": "nom : Le nom est obligatoire et ne doit pas dépasser 100 caractères." }
+```
+
+La validation est partagee : `ParticipantControllerV1::store/update` appellent `ParticipantService::create/update` qui executent `validate()` (meme code que le formulaire web). Le format `{ "erreur": "champ : message" }` est produit par `reponseErreur()` : premier champ en erreur, `409` si email deja pris.
 
 ### Partie 5 — Validation (400)
 
@@ -88,7 +122,7 @@ $ curl -X POST /api/v1/participants -d '{"nom":"","email":"invalide"}'
 { "erreur": "nom : Le nom est obligatoire et ne doit pas dépasser 100 caractères." }
 ```
 
-### Partie 7 — Liste v2 paginee et filtree
+### Partie 7 — Liste v2 paginee et filtree *(a refaire : code v2 retire)*
 
 ```
 $ curl -s "http://localhost:8000/api/v2/participants?page=1&limite=2"
@@ -98,7 +132,7 @@ $ curl -s "http://localhost:8000/api/v2/participants?page=1&limite=2"
 $ curl -s "http://localhost:8000/api/v2/participants?recherche=Rakoto"  -> filtre nom/email/telephone
 ```
 
-### Partie 8 — En-tetes de deprecation sur la v1
+### Partie 8 — En-tetes de deprecation sur la v1 *(a verifier : middleware deja applique sur le groupe v1)*
 
 ```
 $ curl -s -D - -o /dev/null http://localhost:8000/api/v1/participants

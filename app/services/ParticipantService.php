@@ -23,40 +23,12 @@ class ParticipantService
 
     /**
      * Valide les donnees du formulaire participant.
+     * Delegue au modele Participant::valider() — source unique partagee web + API.
      * Retourne ['ok' => bool, 'errors' => [...], 'data' => [...]]
      */
     public function validate(array $data, ?int $participantId = null): array
     {
-        $nom = isset($data['nom']) && \is_string($data['nom']) ? trim($data['nom']) : '';
-        $email = isset($data['email']) && \is_string($data['email'])
-            ? strtolower(trim($data['email']))
-            : '';
-        $telephone = isset($data['telephone']) && \is_string($data['telephone'])
-            ? trim($data['telephone'])
-            : '';
-        $errors = [];
-
-        if ($nom === '' || mb_strlen($nom) > 100) {
-            $errors['nom'] = 'Le nom est obligatoire et ne doit pas dépasser 100 caractères.';
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Adresse e-mail invalide.';
-        } else {
-            $existing = $participantId === null ? null : $this->participants->find($participantId);
-            $userIdToIgnore = $existing && $existing['user_id'] !== null ? (int) $existing['user_id'] : null;
-            if (!$this->participants->isEmailAvailable($email, $participantId, $userIdToIgnore)) {
-                $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
-            }
-        }
-        if (mb_strlen($telephone) > 30 || ($telephone !== '' && !preg_match('/^[0-9+().\s-]+$/', $telephone))) {
-            $errors['telephone'] = 'Le numéro de téléphone contient un format invalide.';
-        }
-
-        return [
-            'ok' => $errors === [],
-            'errors' => $errors,
-            'data' => ['nom' => $nom, 'email' => $email, 'telephone' => $telephone !== '' ? $telephone : null],
-        ];
+        return $this->participants->valider($data, $participantId);
     }
 
     /**

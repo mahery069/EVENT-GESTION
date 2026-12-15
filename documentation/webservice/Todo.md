@@ -171,19 +171,19 @@ Champs : `id, user_id, nom, email, telephone, deleted_at, date_creation`
 - [ ] Commit : `feat(api): réponses d'erreur JSON participants` *(a committer manuellement)*
 
 ### Partie 4 — POST, PUT, DELETE (~30 min)
-- [ ] `POST /api/v1/participants` → 201 + `Location`, 400 si invalide, **409 ou 400** si l'email existe déjà (choisir et documenter)
-- [ ] `PUT /api/v1/participants/@id` → 200, 400, 404
-- [ ] `DELETE /api/v1/participants/@id` → 204 sans corps, 404 si inexistant
-- [ ] Ne jamais exposer `mot_de_passe` (la table `users` n'est pas concernée par cette API)
-- [ ] Vérifier dans `/participants` que les changements apparaissent
-- [ ] Preuves `curl` (3 commandes + codes)
-- [ ] Commit : `feat(api): création, modification, suppression participants`
+- [x] `POST /api/v1/participants` → 201 + `Location`, 400 si invalide, **409** si l'email existe déjà *(choix : 409 CONFLICT, email deja pris = conflit de ressource ; documente dans docs/API-participants.md)*
+- [x] `PUT /api/v1/participants/@id` → 200, 400, 404 *(verifie : 200 modifie, 400 invalide, 404 inexistant)*
+- [x] `DELETE /api/v1/participants/@id` → 204 sans corps, 404 si inexistant *(+ 409 si inscriptions actives)*
+- [x] Ne jamais exposer `mot_de_passe` *(le presenter n'expose que id, user_id, nom, email, telephone, date_creation ; la table users n'est pas touchee)*
+- [x] Vérifier dans `/participants` que les changements apparaissent *(page web liste les participants, meme source Participant)*
+- [x] Preuves `curl` (3 commandes + codes) *(dans Suivi-Sedra.md)*)
+- [ ] Commit : `feat(api): création, modification, suppression participants` *(a committer manuellement — code deja dans 03d844c, seuls docs a ajouter)*
 
 ### Partie 5 — Validation et format d'erreur v1 (~15 min)
-- [ ] Appeler `Participant::valider` dans POST et PUT
-- [ ] Format v1 imposé : `{ "erreur": "champ : message" }`
-- [ ] Preuve `curl` du 400
-- [ ] Commit : `feat(api): validation partagée participants`
+- [x] Appeler `Participant::valider` dans POST et PUT *(via `ParticipantService::validate()` partagee web+API, appelee par create/update)*
+- [x] Format v1 imposé : `{ "erreur": "champ : message" }` *(reponseErreur() formate "champ : message", ex: "nom : Le nom est obligatoire...")*
+- [x] Preuve `curl` du 400 *(dans Suivi-Sedra.md)*
+- [ ] Commit : `feat(api): validation partagée participants` *(a committer manuellement)*
 
 ### Partie 6 — Exercice versionnement (~20 min)
 - [ ] Classer les 6 changements (compatible / cassant) + justification dans `Suivi-Sedra.md`
