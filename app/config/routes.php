@@ -34,6 +34,7 @@ Flight::group('/profile', function (Router $router) {
     $router->get('', [ProfileController::class, 'showProfile']);
     $router->post('', [ProfileController::class, 'updateProfile']);
     $router->post('/password', [ProfileController::class, 'changePassword']);
+    $router->post('/preferences', [ProfileController::class, 'updatePreferences']);
     $router->post('/resend-verification', [AuthController::class, 'resendVerification']);
 }, [AuthMiddleware::class]);
 
