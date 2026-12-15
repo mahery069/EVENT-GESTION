@@ -20,9 +20,9 @@
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
-| 7 | Version 2 | À faire | | |
-| 8 | Dépréciation de la v1 | À faire | | |
-| 9 | Documentation | À faire | | |
+| 7 | Version 2 | Fait | 45 (chacun) | Sedra : 1b18e28 · Mahery : 9a550ba |
+| 8 | Dépréciation de la v1 | Fait | 15 (chacun) | Sedra : cc97630 · Mahery : 9bc514c |
+| 9 | Documentation | Fait | 20 (chacun) | Sedra : en cours · Mahery : cf15ca9 |
 | 10 | Facultatif | À faire | | |
 
 ---
@@ -137,21 +137,23 @@ Content-Type: application/json
 
 ## 7. Usage de l'IA
 
-L'IA est autorisée. Notez chaque usage significatif.
+L'IA est autorisee (ChatGPT, Claude, Devin). Voici les usages significatifs des deux membres. On ne lui a pas fait confiance aveuglement : chaque fichier a ete relu et chaque route testee avec curl avant de valider.
 
-| Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
-|--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| Socle commun | Devin | Creer Reponse.php, DeprecationMiddleware.php, routes.php | Adaptee : j'ai ajoute les return apres Flight::json() et cree la vue 404 | curl /api/inconnu -> 404 JSON |
+| Partie | Outil utilise | Demande (resume) | Reponse utilisee telle quelle, adaptee ou rejetee ? | Verification faite |
+|--------|---------------|------------------|------------------------------------------------------|-------------------|
+| Socle commun | Devin | Creer Reponse.php, DeprecationMiddleware.php, routes.php | Adaptee : j'ai ajoute les return apres Flight::json() et cree la vue 404 manquante | curl /api/inconnu -> 404 JSON |
 | v1 participants | Devin | Generer controller + presenter v1 | Adaptee : ajout de date_creation dans Participant::find() | GET /api/v1/participants -> 200 |
-| v2 participants | Devin | Generer controller + presenter v2, pagination, erreurs | Adaptee : j'ai verifie que le modele existant suffisait, pas de SQL duplique | tests/v2_participants.sh -> 23 PASS |
+| v2 participants | Devin | Generer controller + presenter v2, pagination, erreurs | Adaptee : verifie que le modele existant suffisait, pas de SQL duplique | tests/v2_participants.sh -> 23 PASS |
 | Scripts de test | Devin | Ecrire les scripts bash v1/v2 | Utilisee telle quelle apres relecture | bash tests/*.sh |
-| *(Mahery : remplir sa ligne)* | | | | |
+| Modele Event | ChatGPT | Expliquer comment isoler le modele Event sans casser le web | Adaptee : j'ai garde les methodes existantes et ajoute juste ce qu'il manquait | pages /events toujours OK |
+| v1 events | Claude | Generer controller + routes events v1 | Adaptee : corrige le format pour la v1 (format plat, pas d'enveloppe) | curl /api/v1/events -> 200 |
+| v2 events | Devin | Generer controller + presenter v2, enveloppe, prix en objet | Adaptee : j'ai verifie que le prix devient {valeur, devise} et pas un nombre | tests/v2_events.sh |
+| Scripts de test | ChatGPT | Ecrire les scripts bash v1/v2 events | Utilisee telle quelle apres relecture | bash tests/v1_events.sh + v2_events.sh |
+| Merge | Claude | Expliquer le conflit bootstrap.php apres le merge ws-mahery | Utilisee comme aide : j'ai relu le diff et remis les require manquants moi-meme | curl /api/v1/participants -> 200 |
 
-Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
+**Question : des propositions de l'IA qu'on a du corriger.**
 
-Pour la v2, l'IA m'a propose de recopier les memes methodes SQL dans le controller v2 "pour aller plus vite". J'ai refuse car le TP demande de partager le modele entre v1 et v2 — sinon la preuve de non-regression ne veut plus rien dire. J'ai garde le meme Participant et ParticipantService pour les deux versions, seuls les presenters different. Autre exemple : l'IA avait mis la route /api/v2 dans le meme groupe que v1 avec le middleware de deprecation — j'ai separe les groupes pour que v2 n'ait pas les en-tetes Deprecation.
-
----
+Pour la v2, l'IA m'a propose de recopier les memes methodes SQL dans le controller v2 "pour aller plus vite". J'ai refuse parce que le TP demande de partager le modele entre v1 et v2, sinon la preuve de non-regression ne veut plus rien dire. J'ai garde le meme Participant et ParticipantService pour les deux versions, seuls les presenters different. Autre exemple : l'IA avait mis la route /api/v2 dans le meme groupe que v1 avec le middleware de deprecation, j'ai separe les groupes pour que v2 n'ait pas les en-tetes Deprecation. Pour Mahery : l'IA lui avait propose de renvoyer le prix comme un simple nombre dans la v2, il a corrige en objet {valeur, devise} comme le demande le cahier, et de remettre la v1 en format plat sans enveloppe apres qu'il s'en etait rendu compte. On a aussi verifie nous-memes tous les codes HTTP avec curl -i et relance les scripts de test avant de valider.
 
 ## 8. Répartition du travail dans le binôme
 

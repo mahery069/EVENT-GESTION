@@ -58,6 +58,8 @@ require('routes.php');
 require('routes_events.php');
 require(__DIR__ . '/../api/v1/routes/events.php');
 require(__DIR__ . '/../api/v2/routes/events.php');
+require('notfound.php');
+require(__DIR__ . '/../api/routes.php');
 
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
