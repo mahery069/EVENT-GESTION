@@ -78,6 +78,13 @@ Flight::map('error', function (Throwable $e) {
         __DIR__ . '/../log/error.log'
     );
 
+    // Si c'est une requête API, retourner du JSON
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+    if (str_starts_with($requestUri, '/api/')) {
+        Flight::json(['error' => 'Erreur interne du serveur'], 500);
+        return;
+    }
+
     try {
         ob_start();
         Flight::render('error', [], 'content');
@@ -91,6 +98,18 @@ Flight::map('error', function (Throwable $e) {
     }
 
     Flight::halt(500, $html);
+});
+
+/* ---------- Erreur 404 ---------- */
+Flight::map('notFound', function () {
+    // Si c'est une requête API, retourner du JSON
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+    if (str_starts_with($requestUri, '/api/')) {
+        Flight::json(['error' => 'Route non trouvée'], 404);
+        return;
+    }
+
+    Flight::halt(404, '<h1>404 Not Found</h1><h3>The page you have requested could not be found.</h3>');
 });
 
 // At this point, your app should have all the instructions it needs and it'll

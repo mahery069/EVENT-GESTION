@@ -48,3 +48,70 @@ Si la liste est vide, l'API retourne un tableau vide dans `data` et les métadon
 - L'API inclut des métadonnées de pagination (current_page, per_page, total_items, total_pages)
 - L'API ne contient pas de navigation, filtres visuels ou layout
 - L'API est conçue pour être consommée par des applications (mobile, frontend séparé) tandis que la page web est pour les utilisateurs humains
+
+---
+
+## Partie 3 — Codes HTTP et erreurs JSON
+
+### Preuve curl -i GET /api/v1/events/99999 → 404 JSON
+
+```bash
+$ curl -i http://localhost:8000/api/v1/events/99999
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:59:34 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=f6pt6s09j6oj3hrllfc9im07a8; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"error":"Événement non trouvé"}
+```
+
+### Preuve curl -i GET /api/v1/inconnu → 404 JSON (socle)
+
+```bash
+$ curl -i http://localhost:8000/api/v1/inconnu
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 09:00:24 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=27s6ecgllnorgvfd6tm3qb0isu; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"error":"Route non trouvée"}
+```
+
+### Preuve événement supprimé logiquement (deleted_at) → 404
+
+```bash
+# Marquer l'événement ID 5 comme supprimé
+$ sqlite3 app/database.sqlite "UPDATE events SET deleted_at = datetime('now') WHERE id = 5;"
+
+# Tester l'accès via l'API
+$ curl -i http://localhost:8000/api/v1/events/5
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 09:01:11 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=dnri59hkm9kgpmajaj9tt1jlto; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"error":"Événement non trouvé"}
+
+# Restaurer l'événement
+$ sqlite3 app/database.sqlite "UPDATE events SET deleted_at = NULL WHERE id = 5;"
+```
+
+**Note :** Le modèle `Event` a déjà la clause `WHERE deleted_at IS NULL` dans sa méthode `find()`, donc les événements supprimés logiquement sont automatiquement ignorés et retournent 404.
