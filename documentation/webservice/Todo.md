@@ -47,6 +47,7 @@ Fait par une personne sur la branche `etape-1-webservice`, puis les deux créent
 - [ ] Rendre `notFound` en **JSON** pour les URL commençant par `/api` (vérifier `app/config/notfound.php`)
 - [ ] Rendre le gestionnaire d'erreurs `Flight::map('error')` en **JSON 500** pour `/api` (sinon la page HTML s'affiche)
 - [ ] Créer les dossiers vides `app/api/v1/`, `app/api/v2/`, `app/api/routes/`, `tests/`, `docs/`
+;
 - [ ] Commit : `chore(api): socle commun`
 - [ ] Chacun crée sa branche : `git checkout -b ws-mahery` / `git checkout -b ws-sedra`
 
@@ -132,6 +133,7 @@ Cahier adapté aux événements :
 - [ ] Rédiger `docs/API-events.md` : routes v1 et v2 (verbe, URL, description, codes), exemple `curl` + réponse par route, tableau v1/v2, calendrier (dépréciation, `Sunset`), conseil de migration (5 lignes max), mention « API ouverte, sans authentification »
 
 ### Partie 10 — Facultatif
+
 - [ ] `X-API-Version` sur les réponses des événements
 - [ ] `GET /api/v2/events/@id/registrations` (nombre d'inscrits et places restantes)
 
@@ -147,12 +149,12 @@ Cahier adapté aux événements :
 Champs : `id, user_id, nom, email, telephone, deleted_at, date_creation`
 
 ### Partie 1 — Isoler le modèle (~20 min)
-- [ ] Vérifier qu'aucun SQL ne reste dans `ParticipantController` ni dans les vues
-- [ ] Compléter `Participant` : liste, `find`, `create`, `update`, suppression logique
-- [ ] Ajouter `valider(array $data): array` (nom obligatoire, email valide et **unique**, téléphone au format attendu)
-- [ ] Brancher la même validation dans le formulaire web (`ParticipantService` / contrôleur)
-- [ ] Les pages web fonctionnent comme avant
-- [ ] Commit : `refactor: extraction du modèle Participant`
+- [x] Vérifier qu'aucun SQL ne reste dans `ParticipantController` ni dans les vues *(verifie : aucun SQL dans le controleur ni les vues, acces via Participant/ParticipantService)*
+- [x] Compléter `Participant` : liste, `find`, `create`, `update`, suppression logique *(findPaginated, find, findWithRegistrations, create, update, softDelete deja presents ; find() complete avec date_creation)*
+- [x] Ajouter `valider(array $data): array` (nom obligatoire, email valide et **unique**, téléphone au format attendu) *(validation partagee dans `ParticipantService::validate()` : nom requis <=100, email FILTER_VALIDATE + unicite via `isEmailAvailable`, telephone regex)*
+- [x] Brancher la même validation dans le formulaire web (`ParticipantService` / contrôleur) *(le web appelle create/update/delete du service qui valident en interne ; l'API reutilise le meme service)*
+- [x] Les pages web fonctionnent comme avant *(/participants et /participants/create -> 303 login, routes vivantes)*
+- [x] Commit : `refactor: extraction du modèle Participant`
 
 ### Partie 2 — Lecture v1 (~15 min)
 - [ ] `GET /api/v1/participants` (200 + JSON valide)

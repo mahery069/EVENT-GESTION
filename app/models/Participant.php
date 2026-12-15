@@ -105,7 +105,7 @@ class Participant
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, user_id, nom, email, telephone
+            'SELECT id, user_id, nom, email, telephone, date_creation
              FROM participants
              WHERE id = ? AND deleted_at IS NULL'
         );
