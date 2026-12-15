@@ -100,8 +100,8 @@ class EventController
         $request = $this->app->request();
         $data = $request->data->getData();
         
-        $validator = new EventValidator();
-        $errors = $validator->validateEvent($data, $this->eventsModel);
+        $validator = new EventValidator($this->app->db());
+        $errors = $validator->validateEvent($data);
         
         if (!empty($errors)) {
             $categories = $this->eventsModel->getAllCategories();
@@ -155,8 +155,8 @@ class EventController
         $request = $this->app->request();
         $data = $request->data->getData();
         
-        $validator = new EventValidator();
-        $errors = $validator->validateEvent($data, $this->eventsModel);
+        $validator = new EventValidator($this->app->db());
+        $errors = $validator->validateEvent($data);
         
         if (!empty($errors)) {
             $categories = $this->eventsModel->getAllCategories();

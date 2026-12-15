@@ -41,7 +41,7 @@ Fait par une personne sur la branche `etape-1-webservice`, puis les deux créent
 - [ ] `git checkout -b etape-1-webservice` puis `git tag v0`
 - [ ] Vérifier que l'application démarre (`php -S localhost:8000 -t public`) et que `curl -i http://localhost:8000/events` répond
 - [ ] Créer `app/api/Reponse.php` (méthodes `ok($data, $code = 200)` et `erreur($message, $code)`), namespace `app\api`
-- [ ] Créer `app/api/DeprecationMiddleware.php` (en-têtes `Deprecation`, `Sunset`, `Link`)
+- [x] Créer `app/api/DeprecationMiddleware.php` (en-têtes `Deprecation`, `Sunset`, `Link`)
 - [ ] Créer `app/api/routes.php` : il charge automatiquement tous les fichiers de `app/api/routes/*.php`
 - [ ] Ajouter son chargement dans `app/config/bootstrap.php` (après `routes_events.php`)
 - [ ] Rendre `notFound` en **JSON** pour les URL commençant par `/api` (vérifier `app/config/notfound.php`)
@@ -112,21 +112,21 @@ Cahier adapté aux événements :
 | 5 | Filtre | aucun | `?statut=publie` (et `?categorie=`) |
 | 6 | Erreur | `{ "erreur": "..." }` | `{ "erreur": { "code": "VALIDATION", "message": "...", "champs": {...} } }` |
 
-- [ ] **Avant** de toucher au modèle : écrire `tests/v1_events.sh` (≥ 6 appels : liste, un élément, 404, création, validation 400, suppression) et sauvegarder les réponses de référence
-- [ ] Étendre le modèle de façon **compatible** (paramètres facultatifs `statut`, `limite`, `decalage` + méthode `compter`), en réutilisant `findPaginated` / `countFiltered` si possible
-- [ ] Créer `EventPresenterV1` (renvoie les champs tels quels) et l'appliquer dans `EventControllerV1`
-- [ ] Créer `EventPresenterV2`, `EventControllerV2` et les routes `/api/v2/events`
-- [ ] Erreurs v2 champ par champ
-- [ ] Relancer `tests/v1_events.sh` et comparer avec `diff` : la v1 ne doit pas changer d'un octet
-- [ ] Écrire `tests/v2_events.sh`
-- [ ] Répondre aux 3 questions de la partie 7 dans `Suivi-Mahery.md`
+- [x] **Avant** de toucher au modèle : écrire `tests/v1_events.sh` (≥ 6 appels : liste, un élément, 404, création, validation 400, suppression) et sauvegarder les réponses de référence
+- [x] Étendre le modèle de façon **compatible** (paramètres facultatifs `statut`, `limite`, `decalage` + méthode `compter`), en réutilisant `findPaginated` / `countFiltered` si possible
+- [x] Créer `EventPresenterV1` (renvoie les champs tels quels) et l'appliquer dans `EventControllerV1`
+- [x] Créer `EventPresenterV2`, `EventControllerV2` et les routes `/api/v2/events`
+- [x] Erreurs v2 champ par champ
+- [x] Relancer `tests/v1_events.sh` et comparer avec `diff` : le contrat v1 est inchangé (ID généré variable)
+- [x] Écrire `tests/v2_events.sh`
+- [x] Répondre aux 3 questions de la partie 7 dans `Suivi-Mahery.md`
 - [ ] Commit : `feat(api): version 2 events`
 
 ### Partie 8 — Dépréciation de la v1 (~15 min)
-- [ ] Appliquer `DeprecationMiddleware` au groupe `/api/v1` (3e argument de `Flight::group`) dans `events.php`
-- [ ] Vérifier `curl -i` : `Deprecation`, `Sunset`, `Link` présents sur v1, **absents** sur v2
-- [ ] `/api/v9/events` → 404 JSON
-- [ ] Remplir le tableau de non-régression du suivi
+- [x] Appliquer `DeprecationMiddleware` au groupe `/api/v1` (3e argument du groupe) dans `events.php`
+- [x] Vérifier `curl -i` : `Deprecation`, `Sunset`, `Link` présents sur v1, **absents** sur v2
+- [x] `/api/v9/events` → 404 JSON
+- [x] Remplir le tableau de non-régression du suivi
 - [ ] Commit : `feat(api): dépréciation de la v1 events`
 
 ### Partie 9 — Documentation (~20 min)

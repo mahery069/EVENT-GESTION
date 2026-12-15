@@ -56,8 +56,8 @@ $router = $app->router();
  */
 require('routes.php');
 require('routes_events.php');
-require('notfound.php');
-require(__DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php');
+require(__DIR__ . '/../api/v1/routes/events.php');
+require(__DIR__ . '/../api/v2/routes/events.php');
 
 /* ---------- Réglages et utilitaires ---------- */
 // URL publique de l'application (liens envoyés par e-mail) : jamais déduite de l'en-tête Host
@@ -79,16 +79,11 @@ Flight::map('error', function (Throwable $e) {
         __DIR__ . '/../log/error.log'
     );
 
-    // Les URL de l'API renvoient une erreur JSON, jamais la page HTML
-    if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api')) {
-        header('Content-Type: application/json; charset=utf-8');
-        Flight::halt(500, json_encode([
-            'erreur' => [
-                'code'    => 'INTERNAL_ERROR',
-                'message' => 'Erreur interne du serveur',
-                'champs'  => [],
-            ],
-        ], JSON_PRETTY_PRINT));
+    // Si c'est une requête API, retourner du JSON
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+    if (str_starts_with($requestUri, '/api/')) {
+        Flight::json(['erreur' => 'Erreur interne du serveur'], 500);
+        return;
     }
 
     try {
@@ -104,6 +99,18 @@ Flight::map('error', function (Throwable $e) {
     }
 
     Flight::halt(500, $html);
+});
+
+/* ---------- Erreur 404 ---------- */
+Flight::map('notFound', function () {
+    // Si c'est une requête API, retourner du JSON
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+    if (str_starts_with($requestUri, '/api/')) {
+        Flight::json(['erreur' => 'Route non trouvée'], 404);
+        return;
+    }
+
+    Flight::halt(404, '<h1>404 Not Found</h1><h3>The page you have requested could not be found.</h3>');
 });
 
 // At this point, your app should have all the instructions it needs and it'll

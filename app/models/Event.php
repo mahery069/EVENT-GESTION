@@ -16,11 +16,15 @@ class Event
         $this->db = $db;
     }
     
-    public function findPaginated(array $filters = [], int $page = 1, int $perPage = 10, string $sortBy = 'date_debut', string $sortOrder = 'ASC'): array
+    /**
+     * Filtres optionnels (dont « statut »), limite par page et décalage explicite.
+     * Les anciens appels conservent leur pagination page/perPage par défaut.
+     */
+    public function findPaginated(array $filters = [], int $page = 1, int $perPage = 10, string $sortBy = 'date_debut', string $sortOrder = 'ASC', ?int $decalage = null): array
     {
         $sortBy = in_array($sortBy, self::ALLOWED_SORT_COLUMNS) ? $sortBy : 'date_debut';
         $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
-        $offset = ($page - 1) * $perPage;
+        $offset = $decalage === null ? ($page - 1) * $perPage : max(0, $decalage);
         
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email 
                 FROM events e 
@@ -130,7 +134,16 @@ class Event
         
         return (int) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
-    
+
+    /**
+     * Compte les événements correspondant aux mêmes filtres que findPaginated().
+     * Le filtre facultatif « statut » est transmis dans le tableau de filtres.
+     */
+    public function compter(array $filters = []): int
+    {
+        return $this->countFiltered($filters);
+    }
+
     public function findWithRelations(int $id): ?array
     {
         $sql = "SELECT e.*, c.nom as category_nom, u.email as organizer_email,
@@ -241,5 +254,64 @@ class Event
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Validation partagée des données d'un événement
+     * Utilisable par l'API, le formulaire web, les tests, etc.
+     *
+     * @param array $data Données à valider
+     * @param PDO|null $db Connexion BDD optionnelle (pour vérifier catégorie)
+     * @return array Erreurs de validation (vide si valide)
+     */
+    public static function valider(array $data, ?PDO $db = null): array
+    {
+        $errors = [];
+
+        // Titre requis
+        if (empty($data['titre'])) {
+            $errors['titre'] = 'Le titre est requis';
+        } elseif (strlen($data['titre']) < 3) {
+            $errors['titre'] = 'Le titre doit contenir au moins 3 caractères';
+        }
+
+        // Date future requise
+        if (empty($data['date_debut'])) {
+            $errors['date_debut'] = 'La date est requise';
+        } elseif (strtotime($data['date_debut']) < time()) {
+            $errors['date_debut'] = 'La date doit être dans le futur';
+        }
+
+        // Capacité positive
+        if (empty($data['capacite'])) {
+            $errors['capacite'] = 'La capacité est requise';
+        } elseif (!is_numeric($data['capacite']) || (int) $data['capacite'] <= 0) {
+            $errors['capacite'] = 'La capacité doit être un nombre positif';
+        }
+
+        // Prix positif ou nul
+        if (!isset($data['prix']) || $data['prix'] === '') {
+            $errors['prix'] = 'Le prix est requis';
+        } elseif (!is_numeric($data['prix']) || (float) $data['prix'] < 0) {
+            $errors['prix'] = 'Le prix doit être positif ou nul';
+        }
+
+        // Catégorie existante (si BDD fournie)
+        if ($db !== null && !empty($data['category_id'])) {
+            $stmt = $db->prepare("SELECT 1 FROM categories WHERE id = ?");
+            $stmt->execute([$data['category_id']]);
+            if (!$stmt->fetch()) {
+                $errors['category_id'] = 'La catégorie sélectionnée n\'existe pas';
+            }
+        } elseif (empty($data['category_id'])) {
+            $errors['category_id'] = 'La catégorie est requise';
+        }
+
+        // Statut valide
+        if (!empty($data['statut']) && !in_array($data['statut'], ['brouillon', 'publie', 'annule'])) {
+            $errors['statut'] = 'Le statut doit être brouillon, publie ou annule';
+        }
+
+        return $errors;
     }
 }
