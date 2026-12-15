@@ -157,12 +157,12 @@ Champs : `id, user_id, nom, email, telephone, deleted_at, date_creation`
 - [x] Commit : `refactor: extraction du modèle Participant`
 
 ### Partie 2 — Lecture v1 (~15 min)
-- [ ] `GET /api/v1/participants` (200 + JSON valide)
-- [ ] `GET /api/v1/participants/@id`
-- [ ] Routes dans `app/api/routes/participants.php`, contrôleur `ParticipantControllerV1`
-- [ ] Preuve `curl -i` dans `Suivi-Sedra.md`
-- [ ] Répondre aux questions de la partie 2
-- [ ] Commit : `feat(api): GET /api/v1/participants`
+- [x] `GET /api/v1/participants` (200 + JSON valide) *(verifie : 200, Content-Type application/json, tableau JSON)*
+- [x] `GET /api/v1/participants/@id` *(200 + participant, 404 JSON si inexistant)*
+- [x] Routes dans `app/api/routes/participants.php`, contrôleur `ParticipantControllerV1` *(+ ParticipantPresenterV1 pour la forme de sortie)*
+- [x] Preuve `curl -i` dans `Suivi-Sedra.md`
+- [x] Répondre aux questions de la partie 2 *(table vide -> `[]` JSON valide ; page web = HTML avec/photos, JSON = donnees brutes sans rendu)*
+- [ ] Commit : `feat(api): GET /api/v1/participants` *(a committer manuellement)*
 
 ### Partie 3 — Codes HTTP et erreurs JSON (~15 min)
 - [ ] `GET /api/v1/participants/99999` → 404 JSON
