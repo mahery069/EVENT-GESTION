@@ -220,7 +220,7 @@ Cahier adapté aux participants (pas de montant dans cette ressource) :
 - [ ] Commit : `feat(api): dépréciation de la v1 participants` *(a committer manuellement)*
 
 ### Partie 9 — Documentation (~20 min)
-- [ ] Rédiger `docs/API-participants.md` : routes v1 et v2, exemples `curl` + réponses, tableau v1/v2, calendrier, conseil de migration (5 lignes max), mention « API ouverte, sans authentification »
+- [x] Rédiger `docs/API-participants.md` : routes v1 et v2, exemples `curl` + réponses, tableau v1/v2, calendrier, conseil de migration (5 lignes max), mention « API ouverte, sans authentification » *(fichier cree, tous les elements presents)*
 
 ### Partie 10 — Facultatif
 - [ ] `X-API-Version` sur les réponses des participants

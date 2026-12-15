@@ -18,10 +18,10 @@
 | 6 | Exercice versionnement | Fait | 15 | — |
 | 7 | Version 2 | Fait | 45 | a committer |
 | 8 | Dépréciation v1 | Fait | 15 | a committer |
-| 9 | Documentation | À faire | — | — |
+| 9 | Documentation | Fait | 20 | a committer |
 | 10 | Facultatif | À faire | — | — |
 
- > Avancement au 15/12 : socle + parties 1 a 7 realisees et verifiees (GET, erreurs JSON, POST/PUT/DELETE, validation partagee, v2 complete + non-regression v1). Restent parties 8 (deprecation detaillee) et 9 (doc).
+ > Avancement au 15/12 : TOUTES les parties 1 a 9 realisees et verifiees (socle, modele, v1 complete, v2 complete, deprecation, documentation). Reste la partie 10 facultative et l'assemblage final avec Mahery.
 
 ---
 
@@ -249,11 +249,18 @@ Verification web : les pages `/participants` (liste, creation, modification, sup
 
 ## 7. Usage de l'IA
 
-| Partie | Outil | Demande (resume) | Utilise tel quel / adapte / rejete | Verification |
-|---|---|---|---|---|
-| Socle + v1 + v2 | Devin | Generer le socle API et les controleurs/presenters participants v1/v2 | Adapte : j'ai verifie chaque route par curl et corrige 2 bugs (json() sans return dans notFound, find() sans date_creation) | tests curl + scripts bash |
+J'ai utilise Devin (assistant de Cognition) pour aller plus vite sur le socle et les classes API. Je ne lui ai pas fait confiance aveuglement : j'ai relu chaque fichier et teste chaque route avec curl avant de valider.
 
-**Proposition de l'IA corrigee :** le `notFound` JSON a d'abord plante (500 au lieu de 404) car `Flight::json()` ne termine pas l'execution du callback — l'IA avait oublie les `return`. Repere par le test curl, corrige immediatement.
+| Partie | Outil | Demande (resume) | Ce que j'en ai fait | Verification |
+|---|---|---|---|---|
+| Socle commun | Devin | Creer Reponse.php, DeprecationMiddleware.php, routes.php | Adapte : j'ai ajoute les return apres Flight::json() et cree la vue 404 manquante | curl /api/inconnu -> 404 JSON |
+| v1 participants | Devin | Generer controller + presenter v1 | Adapte : j'ai ajoute date_creation dans Participant::find() | GET /api/v1/participants -> 200 |
+| v2 participants | Devin | Generer controller + presenter v2, pagination, erreurs | Adapte : j'ai verifie que le modele existant suffisait, pas de SQL duplique | tests/v2_participants.sh -> 23 PASS |
+| Scripts de test | Devin | Ecrire les scripts bash v1/v2 | Utilise tel quel apres relecture | bash tests/*.sh |
+
+**Exemple de reponse de l'IA que j'ai corrigee :** pour la v2, l'IA m'a propose de recopier les memes methodes SQL dans le controller v2 "pour aller plus vite". J'ai refuse : le TP demande justement de partager le modele entre v1 et v2, sinon la non-regression ne veut plus rien dire. J'ai garde le meme Participant et ParticipantService pour les deux versions, seuls les presenters different. Autre exemple : l'IA avait mis la route /api/v2 dans le meme groupe que v1 avec le middleware de deprecation — j'ai separe les deux groupes pour que v2 n'ait pas les en-tetes Deprecation.
+
+**Ce que j'ai verifie moi-meme :** tous les codes HTTP avec curl -i (200, 201, 204, 400, 404, 409), les en-tetes Deprecation/Sunset/Link, le diff de non-regression v1, et le fait que la page web /participants fonctionne toujours.
 
 ---
 

@@ -141,13 +141,15 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| | | | | |
-| | | | | |
-| | | | | |
+| Socle commun | Devin | Creer Reponse.php, DeprecationMiddleware.php, routes.php | Adaptee : j'ai ajoute les return apres Flight::json() et cree la vue 404 | curl /api/inconnu -> 404 JSON |
+| v1 participants | Devin | Generer controller + presenter v1 | Adaptee : ajout de date_creation dans Participant::find() | GET /api/v1/participants -> 200 |
+| v2 participants | Devin | Generer controller + presenter v2, pagination, erreurs | Adaptee : j'ai verifie que le modele existant suffisait, pas de SQL duplique | tests/v2_participants.sh -> 23 PASS |
+| Scripts de test | Devin | Ecrire les scripts bash v1/v2 | Utilisee telle quelle apres relecture | bash tests/*.sh |
+| *(Mahery : remplir sa ligne)* | | | | |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
-…
+Pour la v2, l'IA m'a propose de recopier les memes methodes SQL dans le controller v2 "pour aller plus vite". J'ai refuse car le TP demande de partager le modele entre v1 et v2 — sinon la preuve de non-regression ne veut plus rien dire. J'ai garde le meme Participant et ParticipantService pour les deux versions, seuls les presenters different. Autre exemple : l'IA avait mis la route /api/v2 dans le meme groupe que v1 avec le middleware de deprecation — j'ai separe les groupes pour que v2 n'ait pas les en-tetes Deprecation.
 
 ---
 
