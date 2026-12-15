@@ -16,12 +16,12 @@
 | 4 | POST, PUT, DELETE | Fait | 20 | code dans 03d844c · docs a committer |
 | 5 | Validation et format erreur v1 | Fait | 10 | docs a committer |
 | 6 | Exercice versionnement | Fait | 15 | — |
-| 7 | Version 2 | À faire | — | — |
+| 7 | Version 2 | Fait | 45 | a committer |
 | 8 | Dépréciation v1 | À faire | — | — |
 | 9 | Documentation | À faire | — | — |
 | 10 | Facultatif | À faire | — | — |
 
- > Avancement au 15/12 : socle + parties 1 a 5 realisees et verifiees (GET, erreurs JSON, POST/PUT/DELETE, validation partagee). Les parties 7 a 9 (v2, deprecation detaillee, doc) sont a reprendre : le code v2 precedent a ete retire pour refaire proprement.
+ > Avancement au 15/12 : socle + parties 1 a 7 realisees et verifiees (GET, erreurs JSON, POST/PUT/DELETE, validation partagee, v2 complete + non-regression v1). Restent parties 8 (deprecation detaillee) et 9 (doc).
 
 ---
 
@@ -122,15 +122,40 @@ $ curl -X POST /api/v1/participants -d '{"nom":"","email":"invalide"}'
 { "erreur": "nom : Le nom est obligatoire et ne doit pas dépasser 100 caractères." }
 ```
 
-### Partie 7 — Liste v2 paginee et filtree *(a refaire : code v2 retire)*
+### Partie 7 — Version 2
 
 ```
-$ curl -s "http://localhost:8000/api/v2/participants?page=1&limite=2"
-{ "data": [ { "id": 1, "nom": "Rakoto Jean", "contact": {"email":"...","telephone":"..."}, "date_inscription": "..." } ],
-  "meta": { "total": 3, "page": 1, "limite": 2 } }
+$ curl -s "http://localhost:8000/api/v2/participants?limite=2"
+{
+    "data": [
+        { "id": 7, "nom": "Doublon",
+          "contact": { "email": "p4-test@test.mg", "telephone": null },
+          "date_inscription": "2026-12-15 09:50:22" },
+        { "id": 1, "nom": "Rakoto Jean",
+          "contact": { "email": "nyavosedraniaina@gmail.com", "telephone": "034 00 000 01" },
+          "date_inscription": "2026-12-15 06:56:02" }
+    ],
+    "meta": { "total": 8, "page": 1, "limite": 2 }
+}
 
-$ curl -s "http://localhost:8000/api/v2/participants?recherche=Rakoto"  -> filtre nom/email/telephone
+$ curl -s "http://localhost:8000/api/v2/participants?recherche=Rakoto"
+-> filtre sur nom, email ou telephone
+
+$ curl -i -X POST /api/v2/participants -d '{"nom":"","email":"invalide"}'
+HTTP/1.1 400 Bad Request
+{ "erreur": { "code": "VALIDATION", "message": "Donnees invalides",
+              "champs": { "nom": "Le nom est obligatoire...", "email": "Adresse e-mail invalide." } } }
+
+$ curl -i -X POST /api/v2/participants -d '{"nom":"X","email":"<existant>"}'
+HTTP/1.1 409 Conflict
+{ "erreur": { "code": "CONFLICT", ... } }
+
+$ curl -i http://localhost:8000/api/v2/participants/99999
+HTTP/1.1 404 Not Found
+{ "erreur": { "code": "NOT_FOUND", "message": "Participant introuvable", "champs": [] } }
 ```
+
+**Non-regression v1** : `bash tests/v1_participants.sh` relance apres la v2 -> tous les tests passent, `diff` avec la reference avant v2 = identique sauf l'id du participant de test (normal). `tests/v2_participants.sh` : 23 checks, tous passent.
 
 ### Partie 8 — En-tetes de deprecation sur la v1 *(a verifier : middleware deja applique sur le groupe v1)*
 
@@ -146,16 +171,16 @@ $ curl -s -D - -o /dev/null http://localhost:8000/api/v2/participants
 
 ---
 
-## 3. Exercice de la partie 6 : classement des changements
+## 3. Exercice de la partie 6 : compatible ou cassant ?
 
-| # | Changement | Compatible ou cassant | Justification |
+| # | Changement propose | Compatible ou cassant | Pourquoi |
 |---|---|---|---|
-| 1 | Ajouter le champ `email` | Compatible | Un champ en plus ne casse pas les clients qui ignorent les champs inconnus. |
-| 2 | Renommer `date_creation` en `date_inscription` | Cassant | Les clients qui lisent `date_creation` recoivent `undefined`. |
-| 3 | Passer `email`/`telephone` dans `contact:{}` | Cassant | La forme des champs change, pas seulement leur nom. |
-| 4 | Ajouter `?page&limite` facultatifs | Compatible | Sans parametre, le comportement par defaut est conserve. |
-| 5 | Entourer la liste dans `{data,meta}` | Cassant | Le type JSON passe de tableau a objet : `response[0]` ne marche plus. |
-| 6 | Erreur `{erreur:"..."}` → `{erreur:{code,...}}` | Cassant | `erreur` change de type string → objet. |
+| 1 | Ajouter le champ `email` | Compatible | Le client recoit juste un champ en plus. S'il ne le lit pas, rien ne casse. |
+| 2 | Renommer `date_creation` en `date_inscription` | Cassant | Le client qui lit `date_creation` recoit `undefined`. Le champ a disparu pour lui. |
+| 3 | Mettre `email` et `telephone` dans `contact: {...}` | Cassant | On ne renomme pas un champ, on change toute la structure. `response.email` n'existe plus. |
+| 4 | Ajouter les parametres `?page` et `?limite` | Compatible | Ce sont des options facultatives. Sans eux, l'API repond comme avant. |
+| 5 | Renvoyer `{data: [...], meta: {...}}` au lieu d'un tableau | Cassant | La reponse passe d'un tableau a un objet. `response[0]` ne marche plus, il faut `response.data[0]`. |
+| 6 | Changer l'erreur de `{ "erreur": "..." }` a `{ "erreur": { "code": ... } }` | Cassant | `erreur` change de type : texte -> objet. Le client qui affichait le texte recoit un objet a la place. |
 
 ---
 
@@ -175,7 +200,7 @@ Les deux versions passent par le meme modele `Participant` (`findPaginated`, `fi
 
 **Partie 7 — Ou modifier le code si une nouvelle regle de validation apparait ?**
 
-Dans `ParticipantService::validate()` — un seul fichier, utilise par le formulaire web ET les deux versions de l'API. Aucun changement dans les controleurs API.
+Dans `Participant::valider()` (le modele) — `ParticipantService::validate()` lui delegue, et le service est utilise par le formulaire web ET les deux versions de l'API. Un seul endroit, trois consommateurs.
 
 **Partie 7 — Quel changement aurait pu etre ajoute a la v1 sans la casser ?**
 
@@ -185,7 +210,7 @@ Le filtre `?recherche=` et la pagination `?page&limite` : parametres **facultati
 
 ## 5. Test de non-regression de la v1
 
-Reponses v1 capturees avant la v2 (`tests/v1_participants.sh`) et relancees apres : **identiques** (le script refait les memes appels et verifie codes + champs v1 ; les en-tetes de deprecation sont presents dans les deux cas).
+`tests/v1_participants.sh` ecrit AVANT la v2 (reference sauvegardee), relance APRES : tous les checks passent et `diff` ne montre que l'id du participant de test (normal — nouvelle ligne en base). Aucun champ, code HTTP ou format v1 n'a change.
 
 | Appel teste | Identique avant/apres v2 ? | Correction |
 |---|---|---|
