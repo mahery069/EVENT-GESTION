@@ -14,23 +14,29 @@ class Navigation
 
         switch ($role) {
             case 'participant':
-                $links[] = ['Mes inscriptions', '/registrations'];
+                $links[] = ['Mes inscriptions', '/my-registrations'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'organisateur':
                 $links[] = ['Créer un événement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
+                $links[] = ['Inscriptions', '/registrations'];
+                $links[] = ['Corbeille', '/trash'];
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'responsable':
                 $links[] = ['Participants', '/participants'];
+                $links[] = ['Inscriptions', '/registrations'];
+                $links[] = ['Corbeille', '/trash'];
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Mon profil', '/profile'];
                 break;
             case 'administrateur':
                 $links[] = ['Créer un événement', '/events/create'];
                 $links[] = ['Participants', '/participants'];
+                $links[] = ['Inscriptions', '/registrations'];
+                $links[] = ['Corbeille', '/trash'];
                 $links[] = ['Tableau de bord', '/dashboard'];
                 $links[] = ['Catégories', '/admin/categories'];
                 $links[] = ['Comptes', '/admin/users'];

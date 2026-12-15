@@ -5,6 +5,7 @@ namespace app\controllers;
 use flight\Engine;
 use app\models\Stats;
 use app\helpers\PageRenderer;
+use Flight;
 
 class DashboardController
 {
