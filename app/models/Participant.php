@@ -1,11 +1,11 @@
 <?php
 
-namespace app\repositories;
+namespace app\models;
 
 use PDO;
 use PDOException;
 
-class ParticipantRepository
+class Participant
 {
     private const ALLOWED_SORT_COLUMNS = ['nom', 'email', 'telephone', 'date_creation'];
 
@@ -111,6 +111,17 @@ class ParticipantRepository
         );
         $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Id du participant rattache a un compte utilisateur (null si aucun). */
+    public function findIdByUserId(int $userId): ?int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id FROM participants WHERE user_id = ? AND deleted_at IS NULL'
+        );
+        $stmt->execute([$userId]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
     }
 
     public function isEmailAvailable(string $email, ?int $participantId = null, ?int $userIdToIgnore = null): bool

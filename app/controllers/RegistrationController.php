@@ -3,8 +3,9 @@
 namespace app\controllers;
 
 use flight\Engine;
-use app\repositories\RegistrationRepository;
-use app\repositories\EventRepository;
+use app\models\Participant;
+use app\models\Registration;
+use app\models\Event;
 use app\services\RegistrationService;
 use app\helpers\Flash;
 use app\helpers\Csrf;
@@ -13,15 +14,17 @@ use app\helpers\PageRenderer;
 class RegistrationController
 {
     protected Engine $app;
-    private RegistrationRepository $registrationRepository;
-    private EventRepository $eventRepository;
+    private Registration $registrationsModel;
+    private Event $eventsModel;
+    private Participant $participants;
     private RegistrationService $registrationService;
     
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->registrationRepository = new RegistrationRepository($app->db());
-        $this->eventRepository = new EventRepository($app->db());
+        $this->registrationsModel = new Registration($app->db());
+        $this->eventsModel = new Event($app->db());
+        $this->participants = new Participant($app->db());
         $this->registrationService = new RegistrationService($app->db());
     }
     
@@ -42,13 +45,13 @@ class RegistrationController
             'statut' => $statut,
         ], fn($v) => $v !== null && $v !== '');
 
-        $registrations = $this->registrationRepository->findPaginated($filters, $page, $perPage);
-        $total = $this->registrationRepository->countFiltered($filters);
+        $registrations = $this->registrationsModel->findPaginated($filters, $page, $perPage);
+        $total = $this->registrationsModel->countFiltered($filters);
 
         $totalPages = (int) ceil($total / $perPage);
 
         // Récupérer les événements pour le filtre
-        $events = $this->eventRepository->findPaginated([], 1, 1000); // tous les événements
+        $events = $this->eventsModel->findPaginated([], 1, 1000); // tous les événements
 
         PageRenderer::render('registrations/index', [
             'title' => 'Inscriptions',
@@ -77,16 +80,12 @@ class RegistrationController
         }
 
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!$participant) {
+        $participantId = $this->participants->findIdByUserId($userId);
+        if ($participantId === null) {
             Flash::error('Profil participant introuvable');
             $this->app->redirect('/profile');
             return;
         }
-        $participantId = $participant['id'];
 
         $request = $this->app->request();
 
@@ -98,8 +97,8 @@ class RegistrationController
             'statut' => $statut,
         ], fn($v) => $v !== null && $v !== '');
 
-        $registrations = $this->registrationRepository->findPaginated($filters, $page, $perPage, $participantId);
-        $total = $this->registrationRepository->countFiltered($filters, $participantId);
+        $registrations = $this->registrationsModel->findPaginated($filters, $page, $perPage, $participantId);
+        $total = $this->registrationsModel->countFiltered($filters, $participantId);
 
         $totalPages = (int) ceil($total / $perPage);
 
@@ -131,16 +130,12 @@ class RegistrationController
         }
 
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!$participant) {
+        $participantId = $this->participants->findIdByUserId($userId);
+        if ($participantId === null) {
             Flash::error('Profil participant introuvable');
             $this->app->redirect('/profile');
             return;
         }
-        $participantId = $participant['id'];
 
         // Vérifier le jeton CSRF
         if (!Csrf::verifyCsrf()) {
@@ -154,7 +149,7 @@ class RegistrationController
         $quantite = max(1, (int) ($request->data->quantite ?? 1));
 
         // Récupérer l'événement pour le prix
-        $event = $this->eventRepository->find($id);
+        $event = $this->eventsModel->find($id);
 
         if (!$event) {
             Flash::error('Événement non trouvé');
@@ -197,16 +192,12 @@ class RegistrationController
         }
 
         // Récupérer le participant_id depuis le user_id
-        $stmt = $this->app->db()->prepare("SELECT id FROM participants WHERE user_id = :user_id AND deleted_at IS NULL");
-        $stmt->execute([':user_id' => $userId]);
-        $participant = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!$participant) {
+        $participantId = $this->participants->findIdByUserId($userId);
+        if ($participantId === null) {
             Flash::error('Profil participant introuvable');
             $this->app->redirect('/profile');
             return;
         }
-        $participantId = $participant['id'];
 
         // Vérifier le jeton CSRF
         if (!Csrf::verifyCsrf()) {
@@ -216,10 +207,7 @@ class RegistrationController
         }
 
         // Trouver l'inscription
-        $sql = "SELECT id FROM registrations WHERE participant_id = :participant_id AND event_id = :event_id AND statut != 'annulee'";
-        $stmt = $this->app->db()->prepare($sql);
-        $stmt->execute([':participant_id' => $participantId, ':event_id' => $id]);
-        $registration = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $registration = $this->registrationsModel->findActiveByParticipantAndEvent($participantId, $id);
 
         if (!$registration) {
             Flash::error('Inscription non trouvée');

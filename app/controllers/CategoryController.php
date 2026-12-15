@@ -4,13 +4,24 @@ namespace app\controllers;
 
 use app\helpers\Csrf;
 use app\helpers\PageRenderer;
+use app\models\Category;
 use app\services\AuditService;
 use Flight;
-use PDO;
 use PDOException;
 
+/**
+ * Controleur categories : gere uniquement la requete HTTP.
+ * Regles metier -> modele Category, audit -> AuditService.
+ */
 class CategoryController
 {
+    private Category $categories;
+
+    public function __construct()
+    {
+        $this->categories = new Category(Flight::db());
+    }
+
     public function index(): void
     {
         $this->renderCategories();
@@ -27,8 +38,7 @@ class CategoryController
         }
 
         try {
-            $db = Flight::db();
-            $db->prepare('INSERT INTO categories (nom) VALUES (?)')->execute([$nom]);
+            $id = $this->categories->create($nom);
         } catch (PDOException $e) {
             if ($this->isDuplicateName($e)) {
                 $this->renderCategories('Une catégorie porte déjà ce nom.');
@@ -37,7 +47,7 @@ class CategoryController
             throw $e;
         }
 
-        AuditService::logAction('create', 'category', (int) $db->lastInsertId(), ['fields' => ['nom']]);
+        AuditService::logAction('create', 'category', $id, ['fields' => ['nom']]);
         Flight::redirect('/admin/categories?cree=1');
     }
 
@@ -51,15 +61,13 @@ class CategoryController
             $this->renderCategories('Le nom de la catégorie est obligatoire et ne doit pas dépasser 100 caractères.');
             return;
         }
-
-        $db = Flight::db();
-        if (!$this->categoryExists($id)) {
+        if (!$this->categories->exists($id)) {
             Flight::halt(404, 'Catégorie introuvable.');
             return;
         }
 
         try {
-            $db->prepare('UPDATE categories SET nom = ? WHERE id = ?')->execute([$nom, $id]);
+            $this->categories->update($id, $nom);
         } catch (PDOException $e) {
             if ($this->isDuplicateName($e)) {
                 $this->renderCategories('Une catégorie porte déjà ce nom.');
@@ -77,21 +85,17 @@ class CategoryController
         $id = (int) $id;
         $this->checkCsrf();
 
-        $db = Flight::db();
-        if (!$this->categoryExists($id)) {
+        if (!$this->categories->exists($id)) {
             Flight::halt(404, 'Catégorie introuvable.');
             return;
         }
 
-        $stmt = $db->prepare('SELECT COUNT(*) FROM events WHERE category_id = ?');
-        $stmt->execute([$id]);
-        if ((int) $stmt->fetchColumn() > 0) {
-            $this->renderCategories('Impossible de supprimer cette catégorie : elle est utilisée par un événement.');
-            return;
-        }
-
+        // Le modele refuse la suppression si la categorie est utilisee
         try {
-            $db->prepare('DELETE FROM categories WHERE id = ?')->execute([$id]);
+            if (!$this->categories->delete($id)) {
+                $this->renderCategories('Impossible de supprimer cette catégorie : elle est utilisée par un événement.');
+                return;
+            }
         } catch (PDOException $e) {
             if ($this->isForeignKeyViolation($e)) {
                 $this->renderCategories('Impossible de supprimer cette catégorie : elle est utilisée par un événement.');
@@ -106,17 +110,9 @@ class CategoryController
 
     private function renderCategories(?string $error = null): void
     {
-        $categories = Flight::db()->query(
-            'SELECT c.id, c.nom, COUNT(e.id) AS evenements
-             FROM categories c
-             LEFT JOIN events e ON e.category_id = c.id
-             GROUP BY c.id, c.nom
-             ORDER BY c.nom'
-        )->fetchAll(PDO::FETCH_ASSOC);
-
         PageRenderer::render('admin/categories', [
             'title' => 'Gérer les catégories',
-            'categories' => $categories,
+            'categories' => $this->categories->allWithEventCounts(),
             'error' => $error,
             'message' => $this->messageFromQuery(),
         ]);
@@ -131,13 +127,6 @@ class CategoryController
         $nom = trim($nom);
 
         return $nom !== '' && mb_strlen($nom) <= 100 ? $nom : null;
-    }
-
-    private function categoryExists(int $id): bool
-    {
-        $stmt = Flight::db()->prepare('SELECT 1 FROM categories WHERE id = ?');
-        $stmt->execute([$id]);
-        return (bool) $stmt->fetchColumn();
     }
 
     private function isDuplicateName(PDOException $e): bool

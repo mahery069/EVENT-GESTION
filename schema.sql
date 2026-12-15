@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_verification_tokens(user_id);
 
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr','en')),
+    notifications INTEGER NOT NULL DEFAULT 1 CHECK (notifications IN (0,1))
+);
+
 -- ============================================
 -- 2. TABLES ÉVÉNEMENTS (events, inscriptions, paiements)
 -- ============================================

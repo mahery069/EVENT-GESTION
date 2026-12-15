@@ -2,15 +2,86 @@
 
 namespace app\services;
 
+use app\models\Event;
 use PDO;
 
 class EventService
 {
     private PDO $db;
-    
+    private Event $events;
+
     public function __construct(PDO $db)
     {
         $this->db = $db;
+        $this->events = new Event($db);
+    }
+
+    /**
+     * Cree un evenement et journalise l'action.
+     */
+    public function createEvent(array $data): int
+    {
+        $id = $this->events->create($data);
+        AuditService::logAction('create', 'event', $id, ['fields' => array_keys($data)]);
+        return $id;
+    }
+
+    /**
+     * Modifie un evenement : calcul des champs modifies, mise a jour,
+     * journalisation et notification des participants si besoin.
+     * Retourne ['ok' => bool, 'not_found' => bool, 'conflict' => bool]
+     */
+    public function updateEvent(int $id, array $data): array
+    {
+        $existing = $this->events->find($id);
+        if (!$existing) {
+            return ['ok' => false, 'not_found' => true, 'conflict' => false];
+        }
+
+        $changedFields = [];
+        foreach (['titre', 'description', 'date_debut', 'lieu', 'capacite', 'prix', 'statut', 'category_id'] as $field) {
+            if ((string) ($existing[$field] ?? '') !== (string) ($data[$field] ?? '')) {
+                $changedFields[] = $field;
+            }
+        }
+
+        if (!$this->events->update($id, $data)) {
+            return ['ok' => false, 'not_found' => false, 'conflict' => true];
+        }
+
+        if ($changedFields) {
+            AuditService::logAction('update', 'event', $id, ['fields' => $changedFields]);
+            $cancelled = ($existing['statut'] ?? '') !== 'annule' && ($data['statut'] ?? '') === 'annule';
+            $message = $cancelled
+                ? 'L’événement « ' . (string) $data['titre'] . ' » a été annulé.'
+                : 'L’événement « ' . (string) $data['titre'] . ' » a été modifié.';
+            NotificationService::notifyParticipants($id, $message);
+        }
+
+        return ['ok' => true, 'not_found' => false, 'conflict' => false];
+    }
+
+    /**
+     * Suppression logique d'un evenement + journal + notification.
+     * Retourne ['ok' => bool, 'not_found' => bool, 'conflict' => bool]
+     */
+    public function deleteEvent(int $id): array
+    {
+        $event = $this->events->find($id);
+        if (!$event) {
+            return ['ok' => false, 'not_found' => true, 'conflict' => false];
+        }
+        if (!$this->events->softDelete($id)) {
+            return ['ok' => false, 'not_found' => false, 'conflict' => true];
+        }
+
+        AuditService::logAction('delete', 'event', $id, ['mode' => 'soft_delete']);
+        NotificationService::notifyParticipants(
+            $id,
+            'L’événement « ' . (string) $event['titre'] . ' » a été annulé.'
+        );
+
+        return ['ok' => true, 'not_found' => false, 'conflict' => false];
     }
     
     /**

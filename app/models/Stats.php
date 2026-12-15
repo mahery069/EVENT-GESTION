@@ -1,10 +1,10 @@
 <?php
 
-namespace app\repositories;
+namespace app\models;
 
 use PDO;
 
-class StatsRepository
+class Stats
 {
     private PDO $db;
     

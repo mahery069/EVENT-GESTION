@@ -23,6 +23,7 @@ class ProfileController
             'profile' => $profile,
             'profileErrors' => [],
             'passwordErrors' => [],
+            'preferences' => ProfileService::getPreferences(Session::currentUser()['id']),
             'message' => $this->messageFromQuery(),
         ]);
     }
@@ -66,6 +67,13 @@ class ProfileController
         Flight::redirect('/profile?mot_de_passe=modifie');
     }
 
+    public function updatePreferences(): void
+    {
+        $this->checkCsrf();
+        ProfileService::savePreferences(Session::currentUser()['id'], $_POST);
+        Flight::redirect('/profile?preferences=1');
+    }
+
     private function renderProfile(?array $old = null, array $profileErrors = [], array $passwordErrors = []): void
     {
         $profile = ProfileService::getProfile(Session::currentUser()['id']);
@@ -79,6 +87,7 @@ class ProfileController
             'profile' => array_merge($profile, $old ?? []),
             'profileErrors' => $profileErrors,
             'passwordErrors' => $passwordErrors,
+            'preferences' => ProfileService::getPreferences(Session::currentUser()['id']),
             'message' => null,
         ]);
     }
@@ -103,6 +112,9 @@ class ProfileController
         }
         if (isset($_GET['mot_de_passe'])) {
             return 'Votre mot de passe a ete modifie.';
+        }
+        if (isset($_GET['preferences'])) {
+            return 'Vos preferences ont ete enregistrees.';
         }
         return null;
     }

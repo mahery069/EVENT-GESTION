@@ -30,7 +30,7 @@ $router->group('/events', function($router) {
     $router->get('/@id:[0-9]+/edit', [EventController::class, 'edit']);
     $router->post('/@id:[0-9]+', [EventController::class, 'update']);
     $router->post('/@id:[0-9]+/delete', [EventController::class, 'destroy']);
-}, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
+}, [AuthMiddleware::class, new RoleMiddleware('organisateur', 'responsable', 'administrateur')]);
 
 $router->group('/registrations', function($router) {
     $router->get('/@id:[0-9]+/payments', [PaymentController::class, 'index']);
@@ -41,7 +41,7 @@ $router->group('/registrations', function($router) {
 $router->group('/dashboard', function($router) {
     $router->get('/', [DashboardController::class, 'index']);
     $router->get('/chart-data', [DashboardController::class, 'chartData']);
-}, [AuthMiddleware::class, RoleMiddleware::class . ':responsable,administrateur']);
+}, [AuthMiddleware::class, new RoleMiddleware('responsable', 'administrateur')]);
 
 $router->group('/my-registrations', function($router) {
     $router->get('/', [RegistrationController::class, 'myRegistrations']);
@@ -49,10 +49,10 @@ $router->group('/my-registrations', function($router) {
 
 $router->group('/registrations', function($router) {
     $router->get('/', [RegistrationController::class, 'index']);
-}, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
+}, [AuthMiddleware::class, new RoleMiddleware('organisateur', 'responsable', 'administrateur')]);
 
 $router->group('/trash', function($router) {
     $router->get('', [TrashController::class, 'listTrashed']);
     $router->post('/@id:[0-9]+/restore', [TrashController::class, 'restore']);
     $router->post('/@id:[0-9]+/purge', [TrashController::class, 'purge']);
-}, [AuthMiddleware::class, RoleMiddleware::class . ':organisateur,responsable,administrateur']);
+}, [AuthMiddleware::class, new RoleMiddleware('organisateur', 'responsable', 'administrateur')]);
