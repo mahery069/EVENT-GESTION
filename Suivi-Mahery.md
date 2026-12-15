@@ -9,9 +9,9 @@
 | 2 | Première route API v1 | Fait | 15 | 4502197 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 5f41890 |
 | 4 | POST, PUT, DELETE | Fait | 30 | e40fd5e |
-| 5 | Validation et format d'erreur v1 | Fait | 15 | À faire |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
-| 7 | Version 2 | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 15 | 0296c7b |
+| 6 | Pourquoi versionner (exercice) | Fait | 10 | À faire |
+| 7 | Version 2 | Fait | 45 | À faire |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -84,7 +84,15 @@ HTTP/1.1 400 Bad Request
 
 ### Partie 7 — Liste v2 avec pagination et filtre
 
-(commande + réponse)
+```bash
+$ curl -s "http://localhost:8000/api/v2/events?page=1&limite=2"
+{ "data": [ { "id": 5, "titre": "...", "date_evenement": "...", "prix": { "valeur": 1000, "devise": "MGA" } }, ... ],
+  "meta": { "page": 1, "limite": 2, "total": 7, "total_pages": 4 } }
+
+$ curl -s "http://localhost:8000/api/v2/events?statut=publie"
+{ "data": [ ... ], "meta": { "page": 1, "limite": 10, "total": 5, "total_pages": 1 } }
+```
+*Format v2 : enveloppe data/meta, date_evenement, prix objet, pagination et filtres.*
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
@@ -92,7 +100,23 @@ HTTP/1.1 400 Bad Request
 
 ---
 
-## 3. Exercice de la partie 6 : classement des changements
+## 3. Questions de réflexion (Partie 7)
+
+*Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?*
+
+Parce que les contrôleurs v1 et v2 peuvent utiliser le même modèle (Event) qui contient la logique SQL. Seule la présentation (format JSON via presenter) change.
+
+*Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?*
+
+Il faut modifier la méthode statique `Event::valider()` dans le modèle. Les contrôleurs v1 et v2 utilisent cette même méthode de validation, donc un seul fichier suffit.
+
+*Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?*
+
+L'ajout de filtres supplémentaires (ex: ?organizer_id=) aurait pu être compatible car c'est un paramètre facultatif. On ne l'a pas fait pour garder la v1 simple et minimale, et pour montrer la différence de format entre v1 et v2.
+
+---
+
+## 4. Exercice de la partie 6 : classement des changements
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
